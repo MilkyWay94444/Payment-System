@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 04-06-25-create-customer-table
+      author: Samad
+      changes:
+        - createTable:
+            tableName: customers
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: first_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fin_code
+                  type: varchar(7)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: age
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: username
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: password
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: customer_status
+                  type: varchar(50)
+                  defaultValue: NEW
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: varchar(50)
+                  defaultValue: USER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: monthly_transaction_amount
+                  type: decimal(19,4)
+                  defaultValue: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_transaction_date
+                  type: timestamp
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: "ALTER TABLE customers ADD CONSTRAINT chk_customer_status CHECK (customer_status IN ('NEW', 'ACTIVE', 'EXPIRE'));"
+        - sql:
+            sql: "ALTER TABLE customers ADD CONSTRAINT chk_customer_role CHECK (role IN ('USER', 'ADMIN'));"

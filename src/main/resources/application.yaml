@@ -1,0 +1,71 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: payment-system3
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payment_system3
+    username: postgres
+    password: samedik228
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 600000
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    database: postgresql
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  liquibase:
+    change-log: classpath:db/db.changelog-master.yaml
+    enabled: true
+
+  scheduling:
+    enabled: true
+
+jwt:
+  secret: ${JWT_SECRET:mySecretKey12345678901234567890123456789012345678901234567890}
+  expiration: 86400000  # 24 hours
+
+
+application:
+
+  scheduler:
+    payment-processing-cron: "0 * * * * ?" # Каждый день в полночь
+
+
+  payment-limits:
+    min-card-balance: 10.00
+    min-account-balance: 5.00
+    max-cards-per-customer: 2
+    max-accounts-per-customer: 3
+    suspicious-monthly-limit: 100.00
+
+
+  currency:
+    azn: "AZN"
+    manat: "MANAT"
+
+logging:
+  level:
+    root: INFO
+    org.example.paymentsystem: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG
+
+app:
+  localization:
+    default-locale: en
+    supported-locales:
+      - ja
+      - en
+      - ru

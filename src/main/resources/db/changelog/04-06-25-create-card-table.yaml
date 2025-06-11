@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 04-06-25-create-card-table
+      author: Samad
+      changes:
+        - createTable:
+            tableName: cards
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: customer_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_card_customer
+                    references: customers(id)
+              - column:
+                  name: card_number
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: balance
+                  type: decimal(19,4)
+                  defaultValue: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: card_status
+                  type: varchar(50)
+                  defaultValue: NEW
+                  constraints:
+                    nullable: false
+              - column:
+                  name: activation_date
+                  type: timestamp
+              - column:
+                  name: expiration_date
+                  type: timestamp
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: "ALTER TABLE cards ADD CONSTRAINT chk_card_status CHECK (card_status IN ('NEW', 'ACTIVE', 'EXPIRE'));"
