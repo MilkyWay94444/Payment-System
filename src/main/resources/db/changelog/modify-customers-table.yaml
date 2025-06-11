@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: modify-customers-table
+      author: Developer
+      changes:
+        # First, migrate existing data to the users table
+        - sql:
+            sql: "INSERT INTO users (username, password, role, user_identifier) SELECT username, password, role, fin_code FROM customers;"
+        # Then, drop the columns from customers table
+        - dropColumn:
+            tableName: customers
+            columnName: username
+        - dropColumn:
+            tableName: customers
+            columnName: password
+        - dropColumn:
+            tableName: customers
+            columnName: role
+        # Update the role constraint
+        - sql:
+            sql: "ALTER TABLE customers DROP CONSTRAINT IF EXISTS chk_customer_role;"

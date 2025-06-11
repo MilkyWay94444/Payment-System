@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/04-06-25-create-customer-table.yaml
+  - include:
+      file: db/changelog/04-06-25-create-account-table.yaml
+  - include:
+      file: db/changelog/04-06-25-create-card-table.yaml
+  - include:
+      file: db/changelog/04-06-25-create-transaction-table.yaml
+  - include:
+      file: db/changelog/create-users-table.yaml
+  - include:
+      file: db/changelog/modify-customers-table.yaml
