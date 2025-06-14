@@ -169,7 +169,13 @@ public class AccountService {
             throw new BusinessException("account.insufficient.balance");
         }
 
-        account.setBalance(account.getBalance().subtract(amount));
+        // Check if the remaining balance would be less than the minimum required amount
+        BigDecimal remainingBalance = account.getBalance().subtract(amount);
+        if (remainingBalance.compareTo(paymentLimits.getMinAccountBalance()) < 0) {
+            throw new BusinessException("account.minimum.balance.required");
+        }
+
+        account.setBalance(remainingBalance);
         accountRepository.save(account);
     }
 

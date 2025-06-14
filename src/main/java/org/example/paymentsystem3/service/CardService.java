@@ -198,6 +198,13 @@ public class CardService {
             return false;
         }
 
+        // Check if the remaining balance would be less than the minimum required amount
+        BigDecimal remainingBalance = card.getBalance().subtract(amount);
+        if (remainingBalance.compareTo(paymentLimits.getMinCardBalance()) < 0) {
+            log.info("Card {} cannot be used for payment: remaining balance would be below minimum", id);
+            return false;
+        }
+
         return true;
     }
 
@@ -226,7 +233,13 @@ public class CardService {
             throw new BusinessException("card.insufficient.balance");
         }
 
-        card.setBalance(card.getBalance().subtract(amount));
+        // Check if the remaining balance would be less than the minimum required amount
+        BigDecimal remainingBalance = card.getBalance().subtract(amount);
+        if (remainingBalance.compareTo(paymentLimits.getMinCardBalance()) < 0) {
+            throw new BusinessException("card.minimum.balance.required");
+        }
+
+        card.setBalance(remainingBalance);
         cardRepository.save(card);
         log.info("Debited {} from card {}", amount, id);
     }
