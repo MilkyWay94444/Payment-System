@@ -41,6 +41,9 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     @Query("SELECT t FROM TransactionEntity t WHERE t.transactionStatus = 'PENDING' AND CAST(t.createdAt AS date) = CURRENT_DATE")
     List<TransactionEntity> findTodayPendingTransactions();
 
+    @Query("SELECT t FROM TransactionEntity t WHERE t.transactionStatus = 'PENDING'")
+    List<TransactionEntity> findAllPendingTransactions();
+
     @Query("SELECT COUNT(t) > 0 FROM TransactionEntity t WHERE t.customer.id = :customerId AND CAST(t.createdAt AS date) = CURRENT_DATE AND t.sourceType = :sourceType")
     boolean hasTransactionTodayBySourceType(@Param("customerId") Long customerId, @Param("sourceType") SourceType sourceType);
 

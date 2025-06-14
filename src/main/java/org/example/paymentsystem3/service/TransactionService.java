@@ -109,7 +109,7 @@ public class TransactionService {
             transaction.setTransactionStatus(TransactionStatus.SUCCESS);
             transaction.setProcessedAt(LocalDateTime.now());
 
-            
+
             CustomerEntity customer = transaction.getCustomer();
             if (customer != null) {
                 customer.setLastTransactionDate(LocalDateTime.now());
@@ -127,7 +127,7 @@ public class TransactionService {
 
     @Transactional
     public void processAllPendingTransactions() {
-        List<TransactionEntity> pendingTransactions = transactionRepository.findTodayPendingTransactions();
+        List<TransactionEntity> pendingTransactions = transactionRepository.findAllPendingTransactions();
         log.info("Found {} pending transactions to process", pendingTransactions.size());
 
         for (TransactionEntity transaction : pendingTransactions) {

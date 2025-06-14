@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: update-customer-status-constraint
+      author: Developer
+      changes:
+        # First, drop the existing constraint
+        - sql:
+            sql: "ALTER TABLE customers DROP CONSTRAINT IF EXISTS chk_customer_status;"
+        # Then, add the updated constraint that includes 'SUSPICIOUS'
+        - sql:
+            sql: "ALTER TABLE customers ADD CONSTRAINT chk_customer_status CHECK (customer_status IN ('NEW', 'ACTIVE', 'SUSPICIOUS'));"
