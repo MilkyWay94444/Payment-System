@@ -20,6 +20,10 @@ public class TransactionRequestDto {
     @NotNull(message = "validation.transaction.sourceId.notNull")
     private Long sourceId;
 
+    private SourceType destinationType;
+
+    private Long destinationId;
+
     @NotNull(message = "validation.transaction.customerId.notNull")
     private Long customerId;
 }

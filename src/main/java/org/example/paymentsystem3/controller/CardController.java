@@ -11,6 +11,7 @@ import org.example.paymentsystem3.model.enums.CardStatus;
 import org.example.paymentsystem3.service.CardService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,41 +28,42 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/cards")
 @RequiredArgsConstructor
-@Tag(name = "Card Management", description = "API для управления картами")
+@Tag(name = "Card Management", description = "API for card management")
 public class CardController {
 
     private final CardService cardService;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Получить карту по ID")
+    @Operation(summary = "Get a card by ID")
     public ResponseEntity<CardResponseDto> getCardById(@PathVariable Long id) {
         CardResponseDto card = cardService.findById(id);
         return ResponseEntity.ok(card);
     }
 
     @GetMapping("/number/{cardNumber}")
-    @Operation(summary = "Получить карту по номеру")
+    @Operation(summary = "Get a card by number")
     public ResponseEntity<CardResponseDto> getCardByNumber(@PathVariable String cardNumber) {
         CardResponseDto card = cardService.findByCardNumber(cardNumber);
         return ResponseEntity.ok(card);
     }
 
     @GetMapping("/customer/{customerId}")
-    @Operation(summary = "Получить все карты клиента")
+    @Operation(summary = "Get all customer cards")
     public ResponseEntity<List<CardResponseDto>> getCardsByCustomer(@PathVariable Long customerId) {
         List<CardResponseDto> cards = cardService.findByCustomerId(customerId);
         return ResponseEntity.ok(cards);
     }
 
     @GetMapping("/status/{status}")
-    @Operation(summary = "Получить карты по статусу")
+    @Operation(summary = "Get cards by status")
     public ResponseEntity<List<CardResponseDto>> getCardsByStatus(@PathVariable CardStatus status) {
         List<CardResponseDto> cards = cardService.findByStatus(status);
         return ResponseEntity.ok(cards);
     }
 
     @PostMapping("/customer/{customerId}")
-    @Operation(summary = "Создать карту с указанным номером")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Create a card with the specified number")
     public ResponseEntity<CardResponseDto> createCard(
             @PathVariable Long customerId,
             @Valid @RequestBody CardRequestDto cardRequest) {
@@ -70,7 +72,7 @@ public class CardController {
     }
 
     @PostMapping("/customer/{customerId}/generate")
-    @Operation(summary = "Создать карту с автоматически сгенерированным номером")
+    @Operation(summary = "Create a card with an automatically generated number")
     public ResponseEntity<CardResponseDto> createCardWithGeneratedNumber(
             @PathVariable Long customerId,
             @RequestParam(required = false) BigDecimal initialBalance) {
@@ -79,28 +81,28 @@ public class CardController {
     }
 
     @PutMapping
-    @Operation(summary = "Обновить данные карты")
+    @Operation(summary = "Update card data")
     public ResponseEntity<CardResponseDto> updateCard(@Valid @RequestBody CardUpdateDto cardUpdate) {
         CardResponseDto card = cardService.update(cardUpdate);
         return ResponseEntity.ok(card);
     }
 
     @PutMapping("/{id}/activate")
-    @Operation(summary = "Активировать карту")
+    @Operation(summary = "Activate card")
     public ResponseEntity<Void> activateCard(@PathVariable Long id) {
         cardService.activateCard(id);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Удалить карту")
+    @Operation(summary = "Delete card")
     public ResponseEntity<Void> deleteCard(@PathVariable Long id) {
         cardService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/can-use-for-payment")
-    @Operation(summary = "Проверить возможность использования карты для платежа")
+    @Operation(summary = "Check whether the card can be used for payment")
     public ResponseEntity<Boolean> canUseForPayment(
             @PathVariable Long id,
             @RequestParam BigDecimal amount) {
@@ -109,7 +111,7 @@ public class CardController {
     }
 
     @PutMapping("/{id}/debit")
-    @Operation(summary = "Списать средства с карты")
+    @Operation(summary = "Charge the card")
     public ResponseEntity<Void> debitCard(
             @PathVariable Long id,
             @RequestParam BigDecimal amount) {
@@ -118,7 +120,7 @@ public class CardController {
     }
 
     @PutMapping("/{id}/credit")
-    @Operation(summary = "Пополнить карту")
+    @Operation(summary = "Refill card")
     public ResponseEntity<Void> creditCard(
             @PathVariable Long id,
             @RequestParam BigDecimal amount) {
@@ -127,7 +129,7 @@ public class CardController {
     }
 
     @GetMapping("/customer/{customerId}/sufficient-balance")
-    @Operation(summary = "Получить активные карты с достаточным балансом")
+    @Operation(summary = "Obtain active cards with sufficient balance")
     public ResponseEntity<List<CardResponseDto>> getActiveCardsWithSufficientBalance(
             @PathVariable Long customerId,
             @RequestParam BigDecimal minAmount) {

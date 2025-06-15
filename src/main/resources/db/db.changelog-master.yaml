@@ -13,3 +13,5 @@ databaseChangeLog:
       file: db/changelog/modify-customers-table.yaml
   - include:
       file: db/changelog/update-customer-status-constraint.yaml
+  - include:
+      file: db/changelog/add-destination-id-to-transactions.yaml

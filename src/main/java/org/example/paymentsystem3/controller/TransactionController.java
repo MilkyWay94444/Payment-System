@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.example.paymentsystem3.model.dto.request.AccountToAccountTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.AccountToCardTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.CardToAccountTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.CardToCardTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.TransactionRequestDto;
 import org.example.paymentsystem3.model.dto.response.TransactionResponseDto;
 import org.example.paymentsystem3.model.enums.TransactionStatus;
@@ -94,5 +98,33 @@ public class TransactionController {
         List<TransactionResponseDto> transactions = transactionService.getTransactionsByDateRange(
                 customerId, startDate, endDate);
         return ResponseEntity.ok(transactions);
+    }
+
+    @PostMapping("/card-to-card")
+    @Operation(summary = "Перевод средств между картами")
+    public ResponseEntity<TransactionResponseDto> transferBetweenCards(@Valid @RequestBody CardToCardTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferBetweenCards(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/card-to-account")
+    @Operation(summary = "Перевод средств с карты на счет")
+    public ResponseEntity<TransactionResponseDto> transferFromCardToAccount(@Valid @RequestBody CardToAccountTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferFromCardToAccount(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/account-to-card")
+    @Operation(summary = "Перевод средств со счета на карту")
+    public ResponseEntity<TransactionResponseDto> transferFromAccountToCard(@Valid @RequestBody AccountToCardTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferFromAccountToCard(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/account-to-account")
+    @Operation(summary = "Перевод средств между счетами")
+    public ResponseEntity<TransactionResponseDto> transferBetweenAccounts(@Valid @RequestBody AccountToAccountTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferBetweenAccounts(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
     }
 }

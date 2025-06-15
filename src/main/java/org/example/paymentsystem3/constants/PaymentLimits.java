@@ -6,9 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
-/**
- * Лимиты для платежной системы
- */
+
 @Getter
 @Component
 public final class PaymentLimits {

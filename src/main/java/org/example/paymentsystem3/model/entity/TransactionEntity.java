@@ -47,6 +47,13 @@ public class TransactionEntity {
     @Column(name = "source_id", nullable = false)
     private Long sourceId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "destination_type")
+    private SourceType destinationType;
+
+    @Column(name = "destination_id")
+    private Long destinationId;
+
     @Column(nullable = false)
     private BigDecimal amount;
 

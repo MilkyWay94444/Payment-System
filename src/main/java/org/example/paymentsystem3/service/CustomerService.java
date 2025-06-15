@@ -2,6 +2,7 @@ package org.example.paymentsystem3.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.paymentsystem3.constants.PaymentLimits;
 import org.example.paymentsystem3.exception.BusinessException;
 import org.example.paymentsystem3.mapper.CustomerMapper;
 import org.example.paymentsystem3.model.dto.request.CustomerRequestDto;
@@ -28,9 +29,7 @@ public class CustomerService {
     private final AccountRepository accountRepository;
     private final CardRepository cardRepository;
     private final CustomerMapper customerMapper;
-
-    private static final int MAX_ACCOUNTS_PER_CUSTOMER = 3;
-    private static final int MAX_CARDS_PER_CUSTOMER = 5;
+    private final PaymentLimits paymentLimits;
 
     @Transactional(readOnly = true)
     public CustomerResponseDto findById(Long id) {
@@ -118,12 +117,12 @@ public class CustomerService {
     @Transactional(readOnly = true)
     public boolean canCreateCard(Long customerId) {
         long cardCount = cardRepository.countByCustomerId(customerId);
-        return cardCount < MAX_CARDS_PER_CUSTOMER;
+        return cardCount < paymentLimits.getMaxCardsPerCustomer();
     }
 
     @Transactional(readOnly = true)
     public boolean canCreateAccount(Long customerId) {
         long accountCount = accountRepository.countByCustomerId(customerId);
-        return accountCount < MAX_ACCOUNTS_PER_CUSTOMER;
+        return accountCount < paymentLimits.getMaxAccountsPerCustomer();
     }
 }

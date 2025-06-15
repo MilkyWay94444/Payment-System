@@ -25,62 +25,62 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/accounts")
 @RequiredArgsConstructor
-@Tag(name = "Account Management", description = "API для управления расчетными счетами")
+@Tag(name = "Account Management", description = "API for managing current accounts")
 public class AccountController {
 
     private final AccountService accountService;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Получить счет по ID")
+    @Operation(summary = "Get an account by ID")
     public ResponseEntity<AccountResponseDto> getAccountById(@PathVariable Long id) {
         AccountResponseDto account = accountService.getAccountById(id);
         return ResponseEntity.ok(account);
     }
 
     @GetMapping("/number/{accountNumber}")
-    @Operation(summary = "Получить счет по номеру")
+    @Operation(summary = "Get an account by number")
     public ResponseEntity<AccountResponseDto> getAccountByNumber(@PathVariable String accountNumber) {
         AccountResponseDto account = accountService.getAccountByNumber(accountNumber);
         return ResponseEntity.ok(account);
     }
 
     @GetMapping("/customer/{customerId}")
-    @Operation(summary = "Получить все счета клиента")
+    @Operation(summary = "Get all customer accounts")
     public ResponseEntity<List<AccountResponseDto>> getAccountsByCustomer(@PathVariable Long customerId) {
         List<AccountResponseDto> accounts = accountService.getAllAccountsByCustomer(customerId);
         return ResponseEntity.ok(accounts);
     }
 
     @PostMapping("/customer/{customerId}")
-    @Operation(summary = "Создать новый счет для клиента")
+    @Operation(summary = "Create a new account for a client")
     public ResponseEntity<AccountResponseDto> createAccount(@PathVariable Long customerId) {
         AccountResponseDto account = accountService.createAccount(customerId);
         return ResponseEntity.status(HttpStatus.CREATED).body(account);
     }
 
     @PutMapping
-    @Operation(summary = "Обновить данные счета")
+    @Operation(summary = "Update account details")
     public ResponseEntity<AccountResponseDto> updateAccount(@Valid @RequestBody AccountUpdateDto updateDTO) {
         AccountResponseDto account = accountService.updateAccount(updateDTO);
         return ResponseEntity.ok(account);
     }
 
     @PutMapping("/{id}/activate")
-    @Operation(summary = "Активировать счет")
+    @Operation(summary = "Activate account")
     public ResponseEntity<AccountResponseDto> activateAccount(@PathVariable Long id) {
         AccountResponseDto account = accountService.activateAccount(id);
         return ResponseEntity.ok(account);
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Удалить счет")
+    @Operation(summary = "Delete account")
     public ResponseEntity<Void> deleteAccount(@PathVariable Long id) {
         accountService.deleteAccount(id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/add-balance")
-    @Operation(summary = "Пополнить баланс счета")
+    @Operation(summary = "Replenish account balance")
     public ResponseEntity<AccountResponseDto> addBalance(
             @PathVariable Long id,
             @RequestParam BigDecimal amount) {
@@ -89,14 +89,14 @@ public class AccountController {
     }
 
     @GetMapping("/{id}/is-expired")
-    @Operation(summary = "Проверить, истек ли срок действия счета")
+    @Operation(summary = "Check whether the account has expired")
     public ResponseEntity<Boolean> isAccountExpired(@PathVariable Long id) {
         boolean isExpired = accountService.isAccountExpired(id);
         return ResponseEntity.ok(isExpired);
     }
 
     @GetMapping("/customer/{customerId}/sufficient-balance")
-    @Operation(summary = "Проверить наличие счетов с достаточным балансом")
+    @Operation(summary = "Check for accounts with sufficient balance")
     public ResponseEntity<Boolean> hasAccountsWithSufficientBalance(
             @PathVariable Long customerId,
             @RequestParam BigDecimal amount) {

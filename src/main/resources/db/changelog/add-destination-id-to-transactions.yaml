@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-destination-id-to-transactions
+      author: Developer
+      changes:
+        - addColumn:
+            tableName: transactions
+            columns:
+              - column:
+                  name: destination_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+              - column:
+                  name: destination_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: true
+        - sql:
+            sql: "ALTER TABLE transactions ADD CONSTRAINT chk_destination_type CHECK (destination_type IS NULL OR destination_type IN ('CARD', 'ACCOUNT'));"
