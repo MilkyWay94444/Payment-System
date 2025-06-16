@@ -52,4 +52,10 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
 
     @Query("SELECT t FROM TransactionEntity t WHERE t.customer.id = :customerId ORDER BY t.createdAt DESC")
     List<TransactionEntity> findByCustomerIdOrderByCreatedAtDesc(@Param("customerId") Long customerId);
+
+    @Query("SELECT COUNT(t) > 0 FROM TransactionEntity t WHERE t.customer.id = :customerId AND t.sourceType = :sourceType AND t.transactionStatus = :status")
+    boolean existsByCustomerIdAndSourceTypeAndStatus(
+            @Param("customerId") Long customerId, 
+            @Param("sourceType") SourceType sourceType, 
+            @Param("status") TransactionStatus status);
 }

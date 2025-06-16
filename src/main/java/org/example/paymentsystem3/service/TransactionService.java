@@ -41,6 +41,28 @@ public class TransactionService {
     private final CardService cardService;
     private final AccountService accountService;
 
+    /**
+     * Checks if a customer has any pending account transactions.
+     * 
+     * @param customerId the ID of the customer
+     * @return true if the customer has pending account transactions, false otherwise
+     */
+    public boolean hasPendingAccountTransactions(Long customerId) {
+        return transactionRepository.existsByCustomerIdAndSourceTypeAndStatus(
+                customerId, SourceType.ACCOUNT, TransactionStatus.PENDING);
+    }
+
+    /**
+     * Checks if a customer has any pending card transactions.
+     * 
+     * @param customerId the ID of the customer
+     * @return true if the customer has pending card transactions, false otherwise
+     */
+    public boolean hasPendingCardTransactions(Long customerId) {
+        return transactionRepository.existsByCustomerIdAndSourceTypeAndStatus(
+                customerId, SourceType.CARD, TransactionStatus.PENDING);
+    }
+
     @Transactional(readOnly = true)
     public TransactionResponseDto getTransactionById(Long id) {
         TransactionEntity transaction = transactionRepository.findById(id)
@@ -69,12 +91,22 @@ public class TransactionService {
         CustomerEntity customer = customerRepository.findById(requestDTO.getCustomerId())
                 .orElseThrow(() -> new BusinessException("user.notFound"));
 
-        // Validate source exists and has sufficient balance
+        // Check for pending transactions of the opposite type
         if (requestDTO.getSourceType() == SourceType.CARD) {
+            // Check if customer has pending account transactions
+            if (hasPendingAccountTransactions(customer.getId())) {
+                throw new BusinessException("customer.has.pending.account.transactions");
+            }
+
             if (!cardService.canUseForPayment(requestDTO.getSourceId(), requestDTO.getAmount())) {
                 throw new BusinessException("transaction.card.cannot.use");
             }
         } else if (requestDTO.getSourceType() == SourceType.ACCOUNT) {
+            // Check if customer has pending card transactions
+            if (hasPendingCardTransactions(customer.getId())) {
+                throw new BusinessException("customer.has.pending.card.transactions");
+            }
+
             try {
                 // This will throw an exception if the account doesn't have sufficient balance
                 accountService.deductBalance(requestDTO.getSourceId(), BigDecimal.ZERO);
@@ -188,6 +220,11 @@ public class TransactionService {
         CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
                 .orElseThrow(() -> new BusinessException("card.destination.notFound"));
 
+        // Check if customer has pending account transactions
+        if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
+            throw new BusinessException("customer.has.pending.account.transactions");
+        }
+
         // Check if source card can be used for payment
         if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
             throw new BusinessException("card.source.cannot.use");
@@ -222,6 +259,11 @@ public class TransactionService {
         AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
                 .orElseThrow(() -> new BusinessException("account.destination.notFound"));
 
+        // Check if customer has pending account transactions
+        if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
+            throw new BusinessException("customer.has.pending.account.transactions");
+        }
+
         // Check if source card can be used for payment
         if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
             throw new BusinessException("card.source.cannot.use");
@@ -255,6 +297,11 @@ public class TransactionService {
         // Validate destination card exists
         CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
                 .orElseThrow(() -> new BusinessException("card.destination.notFound"));
+
+        // Check if customer has pending card transactions
+        if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
+            throw new BusinessException("customer.has.pending.card.transactions");
+        }
 
         // Check if source account has sufficient balance
         try {
@@ -291,6 +338,11 @@ public class TransactionService {
         // Validate destination account exists
         AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
                 .orElseThrow(() -> new BusinessException("account.destination.notFound"));
+
+        // Check if customer has pending card transactions
+        if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
+            throw new BusinessException("customer.has.pending.card.transactions");
+        }
 
         // Check if source account has sufficient balance
         try {

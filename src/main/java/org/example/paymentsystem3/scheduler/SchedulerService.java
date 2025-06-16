@@ -21,7 +21,7 @@ public class SchedulerService {
     private final MonitoringService monitoringService;
 
 
-    @Scheduled(cron = "0 0 0 * * *")
+    @Scheduled(cron = "0 0 * * * *")
     @Transactional
     public void processNightlyTransactions() {
         log.info("Starting nightly transaction processing...");
