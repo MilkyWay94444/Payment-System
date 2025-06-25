@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.paymentsystem3.constants.PaymentLimits;
 import org.example.paymentsystem3.exception.BusinessException;
+import org.example.paymentsystem3.exception.CardException;
+import org.example.paymentsystem3.exception.CustomerException;
 import org.example.paymentsystem3.mapper.CardMapper;
 import org.example.paymentsystem3.model.dto.request.CardRequestDto;
 import org.example.paymentsystem3.model.dto.response.CardResponseDto;
@@ -38,14 +40,14 @@ public class CardService {
     @Transactional(readOnly = true)
     public CardResponseDto findById(Long id) {
         CardEntity card = cardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
         return cardMapper.toResponseDTO(card);
     }
 
     @Transactional(readOnly = true)
     public CardResponseDto findByCardNumber(String cardNumber) {
         CardEntity card = cardRepository.findByCardNumber(cardNumber)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
         return cardMapper.toResponseDTO(card);
     }
 
@@ -68,14 +70,14 @@ public class CardService {
     @Transactional
     public CardResponseDto create(CardRequestDto cardRequest, Long customerId) {
         CustomerEntity customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new BusinessException("user.notFound"));
+                .orElseThrow(() -> new CustomerException("user.notFound"));
 
         if (cardRepository.countByCustomerId(customerId) >= paymentLimits.getMaxCardsPerCustomer()) {
-            throw new BusinessException("card.max.limit.reached");
+            throw new CardException("card.max.limit.reached");
         }
 
         if (cardRepository.existsByCardNumber(cardRequest.getCardNumber())) {
-            throw new BusinessException("card.number.exists");
+            throw new CardException("card.number.exists");
         }
 
         CardEntity card = CardEntity.builder()
@@ -95,10 +97,10 @@ public class CardService {
     @Transactional
     public CardResponseDto createWithGeneratedNumber(Long customerId, BigDecimal initialBalance) {
         CustomerEntity customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new BusinessException("user.notFound"));
+                .orElseThrow(() -> new CustomerException("user.notFound"));
 
         if (cardRepository.countByCustomerId(customerId) >= paymentLimits.getMaxCardsPerCustomer()) {
-            throw new BusinessException("card.max.limit.reached");
+            throw new CardException("card.max.limit.reached");
         }
 
         String cardNumber = generateUniqueCardNumber();
@@ -121,7 +123,7 @@ public class CardService {
     @Transactional
     public CardResponseDto update(CardUpdateDto updateDTO) {
         CardEntity card = cardRepository.findById(updateDTO.getId())
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
 
         if (updateDTO.getBalance() != null) {
             card.setBalance(updateDTO.getBalance());
@@ -147,14 +149,14 @@ public class CardService {
     @Transactional
     public void activateCard(Long id) {
         CardEntity card = cardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
 
         if (card.getCardStatus() == CardStatus.ACTIVE) {
-            throw new BusinessException("card.already.active");
+            throw new CardException("card.already.active");
         }
 
         if (card.getCardStatus() == CardStatus.EXPIRED) {
-            throw new BusinessException("card.cannot.activate.expired");
+            throw new CardException("card.cannot.activate.expired");
         }
 
         card.setCardStatus(CardStatus.ACTIVE);
@@ -167,7 +169,7 @@ public class CardService {
     @Transactional
     public void delete(Long id) {
         CardEntity card = cardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
 
         cardRepository.delete(card);
         log.info("Deleted card with id: {}", id);
@@ -176,7 +178,7 @@ public class CardService {
     @Transactional(readOnly = true)
     public boolean canUseForPayment(Long id, BigDecimal amount) {
         CardEntity card = cardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
 
         if (card.getCardStatus() != CardStatus.ACTIVE) {
             log.info("Card {} cannot be used for payment: not active", id);
@@ -211,32 +213,32 @@ public class CardService {
     @Transactional
     public void debitCard(Long id, BigDecimal amount) {
         CardEntity card = cardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
 
         if (card.getCardStatus() != CardStatus.ACTIVE) {
-            throw new BusinessException("card.cannot.debit.inactive");
+            throw new CardException("card.cannot.debit.inactive");
         }
 
         if (card.getExpirationDate() == null) {
-            throw new BusinessException("card.cannot.debit.no.expiration");
+            throw new CardException("card.cannot.debit.no.expiration");
         }
 
         if (card.getExpirationDate().isBefore(LocalDateTime.now())) {
-            throw new BusinessException("card.cannot.debit.expired");
+            throw new CardException("card.cannot.debit.expired");
         }
 
         if (card.getBalance() == null) {
-            throw new BusinessException("card.cannot.debit.null.balance");
+            throw new CardException("card.cannot.debit.null.balance");
         }
 
         if (card.getBalance().compareTo(amount) < 0) {
-            throw new BusinessException("card.insufficient.balance");
+            throw new CardException("card.insufficient.balance");
         }
 
         // Check if the remaining balance would be less than the minimum required amount
         BigDecimal remainingBalance = card.getBalance().subtract(amount);
         if (remainingBalance.compareTo(paymentLimits.getMinCardBalance()) < 0) {
-            throw new BusinessException("card.minimum.balance.required");
+            throw new CardException("card.minimum.balance.required");
         }
 
         card.setBalance(remainingBalance);
@@ -247,18 +249,18 @@ public class CardService {
     @Transactional
     public void creditCard(Long id, BigDecimal amount) {
         CardEntity card = cardRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("card.notFound"));
+                .orElseThrow(() -> new CardException("card.notFound"));
 
         if (card.getCardStatus() != CardStatus.ACTIVE) {
-            throw new BusinessException("card.cannot.credit.inactive");
+            throw new CardException("card.cannot.credit.inactive");
         }
 
         if (card.getExpirationDate() == null) {
-            throw new BusinessException("card.cannot.credit.no.expiration");
+            throw new CardException("card.cannot.credit.no.expiration");
         }
 
         if (card.getExpirationDate().isBefore(LocalDateTime.now())) {
-            throw new BusinessException("card.cannot.credit.expired");
+            throw new CardException("card.cannot.credit.expired");
         }
 
         if (card.getBalance() == null) {
@@ -270,13 +272,6 @@ public class CardService {
         log.info("Credited {} to card {}", amount, id);
     }
 
-    @Transactional(readOnly = true)
-    public List<CardResponseDto> findActiveCardsWithSufficientBalance(Long customerId, BigDecimal minAmount) {
-        List<CardEntity> cards = cardRepository.findActiveCardsWithSufficientBalance(customerId, minAmount);
-        return cards.stream()
-                .map(cardMapper::toResponseDTO)
-                .collect(Collectors.toList());
-    }
 
     private String generateUniqueCardNumber() {
         String cardNumber;

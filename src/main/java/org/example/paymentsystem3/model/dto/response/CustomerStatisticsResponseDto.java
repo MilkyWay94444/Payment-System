@@ -3,9 +3,7 @@ package org.example.paymentsystem3.model.dto.response;
 import lombok.Builder;
 import lombok.Data;
 
-/**
- * Статистика по клиентам
- */
+
 @Data
 @Builder
 public class CustomerStatisticsResponseDto {

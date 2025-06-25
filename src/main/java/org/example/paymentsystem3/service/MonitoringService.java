@@ -2,6 +2,7 @@ package org.example.paymentsystem3.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.paymentsystem3.constants.PaymentLimits;
 import org.example.paymentsystem3.model.dto.response.CustomerStatisticsResponseDto;
 import org.example.paymentsystem3.model.entity.CustomerEntity;
 import org.example.paymentsystem3.model.enums.CustomerStatus;
@@ -22,8 +23,7 @@ public class MonitoringService {
 
     private final CustomerRepository customerRepository;
     private final TransactionRepository transactionRepository;
-
-    private static final BigDecimal SUSPICIOUS_AMOUNT_THRESHOLD = new BigDecimal("100");
+    private final PaymentLimits paymentLimits;
 
 
     public void checkAndMarkSuspiciousCustomers() {
@@ -40,7 +40,7 @@ public class MonitoringService {
             if (customer.getCustomerStatus() == null || customer.getCustomerStatus() != CustomerStatus.SUSPICIOUS) {
                 BigDecimal monthlyAmount = calculateMonthlyTransactionAmount(customer.getId());
 
-                if (monthlyAmount != null && monthlyAmount.compareTo(SUSPICIOUS_AMOUNT_THRESHOLD) > 0) {
+                if (monthlyAmount != null && monthlyAmount.compareTo(paymentLimits.getSuspiciousMonthlyLimit()) > 0) {
                     customer.setCustomerStatus(CustomerStatus.SUSPICIOUS);
                     customer.setMonthlyTransactionAmount(monthlyAmount);
                     customerRepository.save(customer);
@@ -69,13 +69,7 @@ public class MonitoringService {
         return monthlySum != null ? monthlySum : BigDecimal.ZERO;
     }
 
-    /**
-      Получает список клиентов с высокой транзакционной активностью
-     */
-    @Transactional(readOnly = true)
-    public List<CustomerEntity> getHighActivityCustomers() {
-        return customerRepository.findCustomersWithHighTransactionAmount(SUSPICIOUS_AMOUNT_THRESHOLD);
-    }
+
 
     /**
       Получает статистику по клиентам

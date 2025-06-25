@@ -94,13 +94,4 @@ public class AccountController {
         boolean isExpired = accountService.isAccountExpired(id);
         return ResponseEntity.ok(isExpired);
     }
-
-    @GetMapping("/customer/{customerId}/sufficient-balance")
-    @Operation(summary = "Check for accounts with sufficient balance")
-    public ResponseEntity<Boolean> hasAccountsWithSufficientBalance(
-            @PathVariable Long customerId,
-            @RequestParam BigDecimal amount) {
-        boolean hasSufficient = accountService.hasAccountsWithSufficientBalance(customerId, amount);
-        return ResponseEntity.ok(hasSufficient);
-    }
 }

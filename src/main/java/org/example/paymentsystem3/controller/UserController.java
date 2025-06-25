@@ -55,7 +55,7 @@ public class UserController {
         List<UserEntity> users = userService.findByStatus(status);
         return ResponseEntity.ok(userMapper.toResponseDtoList(users));
     }
-
+    
     @PostMapping
     @Operation(summary = "Создать нового пользователя")
     public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody UserRequestDto requestDto) {

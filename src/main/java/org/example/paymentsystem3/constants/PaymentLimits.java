@@ -18,10 +18,10 @@ public final class PaymentLimits {
     private BigDecimal minAccountBalance;
 
     @Value("${application.payment-limits.max-cards-per-customer}")
-    private int maxCardsPerCustomer;
+    private Integer maxCardsPerCustomer;
 
     @Value("${application.payment-limits.max-accounts-per-customer}")
-    private int maxAccountsPerCustomer;
+    private Integer maxAccountsPerCustomer;
 
     @Value("${application.payment-limits.suspicious-monthly-limit}")
     private BigDecimal suspiciousMonthlyLimit;

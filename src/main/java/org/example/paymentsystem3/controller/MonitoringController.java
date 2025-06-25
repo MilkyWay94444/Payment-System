@@ -25,7 +25,7 @@ import java.util.List;
 public class MonitoringController {
 
     private final MonitoringService monitoringService;
-    //это тоже посмотреть,походу неправильно работает
+
     @PostMapping("/check-suspicious")
     @Operation(summary = "Check and flag suspicious customers")
     public ResponseEntity<Void> checkAndMarkSuspiciousCustomers() {
@@ -40,13 +40,6 @@ public class MonitoringController {
         return ResponseEntity.ok(monthlyAmount);
     }
 
-    //это удалить
-    @GetMapping("/high-activity-customers")
-    @Operation(summary = "Get customers with high activity")
-    public ResponseEntity<List<CustomerEntity>> getHighActivityCustomers() {
-        List<CustomerEntity> customers = monitoringService.getHighActivityCustomers();
-        return ResponseEntity.ok(customers);
-    }
 
     @GetMapping("/statistics")
     @Operation(summary = "Get statistics on clients")

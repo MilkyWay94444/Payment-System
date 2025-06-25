@@ -127,13 +127,4 @@ public class CardController {
         cardService.creditCard(id, amount);
         return ResponseEntity.ok().build();
     }
-
-    @GetMapping("/customer/{customerId}/sufficient-balance")
-    @Operation(summary = "Obtain active cards with sufficient balance")
-    public ResponseEntity<List<CardResponseDto>> getActiveCardsWithSufficientBalance(
-            @PathVariable Long customerId,
-            @RequestParam BigDecimal minAmount) {
-        List<CardResponseDto> cards = cardService.findActiveCardsWithSufficientBalance(customerId, minAmount);
-        return ResponseEntity.ok(cards);
-    }
 }

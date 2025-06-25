@@ -45,19 +45,19 @@ public class AuthService {
                     )
             );
 
-            // Get the user details
+
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
-            // Update last login date
+
             userService.updateLastLoginDate(userDetails.getUsername());
 
-            // Get the user entity
+
             UserEntity user = userService.findByUsername(userDetails.getUsername());
 
-            // Generate token
+
             String token = jwtUtil.generateToken(userDetails);
 
-            // Create response
+            
             LoginResponseDto response = authMapper.toLoginResponse(user);
             response.setToken(token);
 

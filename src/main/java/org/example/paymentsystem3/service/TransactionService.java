@@ -3,6 +3,10 @@ package org.example.paymentsystem3.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.paymentsystem3.exception.BusinessException;
+import org.example.paymentsystem3.exception.TransactionException;
+import org.example.paymentsystem3.exception.CustomerException;
+import org.example.paymentsystem3.exception.CardException;
+import org.example.paymentsystem3.exception.AccountException;
 import org.example.paymentsystem3.mapper.TransactionMapper;
 import org.example.paymentsystem3.model.dto.request.AccountToAccountTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.AccountToCardTransferRequestDto;
@@ -41,23 +45,13 @@ public class TransactionService {
     private final CardService cardService;
     private final AccountService accountService;
 
-    /**
-     * Checks if a customer has any pending account transactions.
-     * 
-     * @param customerId the ID of the customer
-     * @return true if the customer has pending account transactions, false otherwise
-     */
+
     public boolean hasPendingAccountTransactions(Long customerId) {
         return transactionRepository.existsByCustomerIdAndSourceTypeAndStatus(
                 customerId, SourceType.ACCOUNT, TransactionStatus.PENDING);
     }
 
-    /**
-     * Checks if a customer has any pending card transactions.
-     * 
-     * @param customerId the ID of the customer
-     * @return true if the customer has pending card transactions, false otherwise
-     */
+
     public boolean hasPendingCardTransactions(Long customerId) {
         return transactionRepository.existsByCustomerIdAndSourceTypeAndStatus(
                 customerId, SourceType.CARD, TransactionStatus.PENDING);
@@ -66,7 +60,7 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public TransactionResponseDto getTransactionById(Long id) {
         TransactionEntity transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("transaction.notFound"));
+                .orElseThrow(() -> new TransactionException("transaction.notFound"));
         return transactionMapper.toResponseDTO(transaction);
     }
 
@@ -89,32 +83,32 @@ public class TransactionService {
     @Transactional
     public TransactionResponseDto createTransaction(TransactionRequestDto requestDTO) {
         CustomerEntity customer = customerRepository.findById(requestDTO.getCustomerId())
-                .orElseThrow(() -> new BusinessException("user.notFound"));
+                .orElseThrow(() -> new CustomerException("user.notFound"));
 
         // Check for pending transactions of the opposite type
         if (requestDTO.getSourceType() == SourceType.CARD) {
             // Check if customer has pending account transactions
             if (hasPendingAccountTransactions(customer.getId())) {
-                throw new BusinessException("customer.has.pending.account.transactions");
+                throw new TransactionException("customer.has.pending.account.transactions");
             }
 
             if (!cardService.canUseForPayment(requestDTO.getSourceId(), requestDTO.getAmount())) {
-                throw new BusinessException("transaction.card.cannot.use");
+                throw new CardException("transaction.card.cannot.use");
             }
         } else if (requestDTO.getSourceType() == SourceType.ACCOUNT) {
             // Check if customer has pending card transactions
             if (hasPendingCardTransactions(customer.getId())) {
-                throw new BusinessException("customer.has.pending.card.transactions");
+                throw new TransactionException("customer.has.pending.card.transactions");
             }
 
             try {
                 // This will throw an exception if the account doesn't have sufficient balance
                 accountService.deductBalance(requestDTO.getSourceId(), BigDecimal.ZERO);
             } catch (BusinessException e) {
-                throw new BusinessException("transaction.account.cannot.use");
+                throw new AccountException("transaction.account.cannot.use");
             }
         } else {
-            throw new BusinessException("transaction.invalid.source.type");
+            throw new TransactionException("transaction.invalid.source.type");
         }
 
         TransactionEntity transaction = TransactionEntity.builder()
@@ -137,10 +131,10 @@ public class TransactionService {
     @Transactional
     public void processTransaction(Long id) {
         TransactionEntity transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("transaction.notFound"));
+                .orElseThrow(() -> new TransactionException("transaction.notFound"));
 
         if (transaction.getTransactionStatus() != TransactionStatus.PENDING) {
-            throw new BusinessException("transaction.not.pending");
+            throw new TransactionException("transaction.not.pending");
         }
 
         try {
@@ -211,162 +205,163 @@ public class TransactionService {
                 .map(transactionMapper::toResponseDTO)
                 .collect(Collectors.toList());
     }
-    @Transactional
-    public TransactionResponseDto transferBetweenCards(CardToCardTransferRequestDto transferRequest) {
-        // Validate source card exists and has sufficient balance
-        CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
-                .orElseThrow(() -> new BusinessException("card.source.notFound"));
 
-        CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
-                .orElseThrow(() -> new BusinessException("card.destination.notFound"));
 
-        // Check if customer has pending account transactions
-        if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
-            throw new BusinessException("customer.has.pending.account.transactions");
-        }
+    private TransactionResponseDto createTransferTransaction(
+            CustomerEntity customer,
+            SourceType sourceType,
+            Long sourceId,
+            SourceType destinationType,
+            Long destinationId,
+            BigDecimal amount) {
 
-        // Check if source card can be used for payment
-        if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
-            throw new BusinessException("card.source.cannot.use");
-        }
-
-        // Create transaction record
-        CustomerEntity customer = sourceCard.getCustomer();
         TransactionEntity transaction = TransactionEntity.builder()
                 .customer(customer)
-                .sourceType(SourceType.CARD)
-                .sourceId(sourceCard.getId())
-                .destinationType(SourceType.CARD)
-                .destinationId(destinationCard.getId())
-                .amount(transferRequest.getAmount())
+                .sourceType(sourceType)
+                .sourceId(sourceId)
+                .destinationType(destinationType)
+                .destinationId(destinationId)
+                .amount(amount)
                 .transactionStatus(TransactionStatus.PENDING)
                 .build();
 
         TransactionEntity savedTransaction = transactionRepository.save(transaction);
-        log.info("Created new card-to-card transfer with id: {} for customer: {}", 
-                savedTransaction.getId(), customer.getId());
+        log.info("Created new {}-to-{} transfer with id: {} for customer: {}",
+                sourceType.name().toLowerCase(),
+                destinationType.name().toLowerCase(),
+                savedTransaction.getId(),
+                customer.getId());
 
         return transactionMapper.toResponseDTO(savedTransaction);
+    }
+    @Transactional
+    public TransactionResponseDto transferBetweenCards(CardToCardTransferRequestDto transferRequest) {
+        // Validate source card exists and has sufficient balance
+        CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
+                .orElseThrow(() -> new CardException("card.source.notFound"));
+
+        CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
+                .orElseThrow(() -> new CardException("card.destination.notFound"));
+
+        // Check if customer has pending account transactions
+        if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
+            throw new TransactionException("customer.has.pending.account.transactions");
+        }
+
+        // Check if source card can be used for payment
+        if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
+            throw new CardException("card.source.cannot.use");
+        }
+
+        // Create transaction record using helper method
+        CustomerEntity customer = sourceCard.getCustomer();
+        return createTransferTransaction(
+                customer,
+                SourceType.CARD,
+                sourceCard.getId(),
+                SourceType.CARD,
+                destinationCard.getId(),
+                transferRequest.getAmount()
+        );
     }
 
     @Transactional
     public TransactionResponseDto transferFromCardToAccount(CardToAccountTransferRequestDto transferRequest) {
         // Validate source card exists and has sufficient balance
         CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
-                .orElseThrow(() -> new BusinessException("card.source.notFound"));
+                .orElseThrow(() -> new CardException("card.source.notFound"));
 
         // Validate destination account exists
         AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
-                .orElseThrow(() -> new BusinessException("account.destination.notFound"));
+                .orElseThrow(() -> new AccountException("account.destination.notFound"));
 
         // Check if customer has pending account transactions
         if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
-            throw new BusinessException("customer.has.pending.account.transactions");
+            throw new TransactionException("customer.has.pending.account.transactions");
         }
 
         // Check if source card can be used for payment
         if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
-            throw new BusinessException("card.source.cannot.use");
+            throw new CardException("card.source.cannot.use");
         }
 
-        // Create transaction record
+        // Create transaction record using helper method
         CustomerEntity customer = sourceCard.getCustomer();
-        TransactionEntity transaction = TransactionEntity.builder()
-                .customer(customer)
-                .sourceType(SourceType.CARD)
-                .sourceId(sourceCard.getId())
-                .destinationType(SourceType.ACCOUNT)
-                .destinationId(destinationAccount.getId())
-                .amount(transferRequest.getAmount())
-                .transactionStatus(TransactionStatus.PENDING)
-                .build();
-
-        TransactionEntity savedTransaction = transactionRepository.save(transaction);
-        log.info("Created new card-to-account transfer with id: {} for customer: {}", 
-                savedTransaction.getId(), customer.getId());
-
-        return transactionMapper.toResponseDTO(savedTransaction);
+        return createTransferTransaction(
+                customer,
+                SourceType.CARD,
+                sourceCard.getId(),
+                SourceType.ACCOUNT,
+                destinationAccount.getId(),
+                transferRequest.getAmount()
+        );
     }
 
     @Transactional
     public TransactionResponseDto transferFromAccountToCard(AccountToCardTransferRequestDto transferRequest) {
         // Validate source account exists
         AccountEntity sourceAccount = accountRepository.findById(transferRequest.getSourceAccountId())
-                .orElseThrow(() -> new BusinessException("account.source.notFound"));
+                .orElseThrow(() -> new AccountException("account.source.notFound"));
 
         // Validate destination card exists
         CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
-                .orElseThrow(() -> new BusinessException("card.destination.notFound"));
+                .orElseThrow(() -> new CardException("card.destination.notFound"));
 
         // Check if customer has pending card transactions
         if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
-            throw new BusinessException("customer.has.pending.card.transactions");
+            throw new TransactionException("customer.has.pending.card.transactions");
         }
 
         // Check if source account has sufficient balance
         try {
             accountService.deductBalance(sourceAccount.getId(), BigDecimal.ZERO);
         } catch (BusinessException e) {
-            throw new BusinessException("account.insufficient.balance");
+            throw new AccountException("account.insufficient.balance");
         }
 
-        // Create transaction record
+        // Create transaction record using helper method
         CustomerEntity customer = sourceAccount.getCustomer();
-        TransactionEntity transaction = TransactionEntity.builder()
-                .customer(customer)
-                .sourceType(SourceType.ACCOUNT)
-                .sourceId(sourceAccount.getId())
-                .destinationType(SourceType.CARD)
-                .destinationId(destinationCard.getId())
-                .amount(transferRequest.getAmount())
-                .transactionStatus(TransactionStatus.PENDING)
-                .build();
-
-        TransactionEntity savedTransaction = transactionRepository.save(transaction);
-        log.info("Created new account-to-card transfer with id: {} for customer: {}", 
-                savedTransaction.getId(), customer.getId());
-
-        return transactionMapper.toResponseDTO(savedTransaction);
+        return createTransferTransaction(
+                customer,
+                SourceType.ACCOUNT,
+                sourceAccount.getId(),
+                SourceType.CARD,
+                destinationCard.getId(),
+                transferRequest.getAmount()
+        );
     }
 
     @Transactional
     public TransactionResponseDto transferBetweenAccounts(AccountToAccountTransferRequestDto transferRequest) {
         // Validate source account exists
         AccountEntity sourceAccount = accountRepository.findById(transferRequest.getSourceAccountId())
-                .orElseThrow(() -> new BusinessException("account.source.notFound"));
+                .orElseThrow(() -> new AccountException("account.source.notFound"));
 
         // Validate destination account exists
         AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
-                .orElseThrow(() -> new BusinessException("account.destination.notFound"));
+                .orElseThrow(() -> new AccountException("account.destination.notFound"));
 
         // Check if customer has pending card transactions
         if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
-            throw new BusinessException("customer.has.pending.card.transactions");
+            throw new TransactionException("customer.has.pending.card.transactions");
         }
 
         // Check if source account has sufficient balance
         try {
             accountService.deductBalance(sourceAccount.getId(), BigDecimal.ZERO);
         } catch (BusinessException e) {
-            throw new BusinessException("account.insufficient.balance");
+            throw new AccountException("account.insufficient.balance");
         }
 
-        // Create transaction record
+        // Create transaction record using helper method
         CustomerEntity customer = sourceAccount.getCustomer();
-        TransactionEntity transaction = TransactionEntity.builder()
-                .customer(customer)
-                .sourceType(SourceType.ACCOUNT)
-                .sourceId(sourceAccount.getId())
-                .destinationType(SourceType.ACCOUNT)
-                .destinationId(destinationAccount.getId())
-                .amount(transferRequest.getAmount())
-                .transactionStatus(TransactionStatus.PENDING)
-                .build();
-
-        TransactionEntity savedTransaction = transactionRepository.save(transaction);
-        log.info("Created new account-to-account transfer with id: {} for customer: {}", 
-                savedTransaction.getId(), customer.getId());
-
-        return transactionMapper.toResponseDTO(savedTransaction);
+        return createTransferTransaction(
+                customer,
+                SourceType.ACCOUNT,
+                sourceAccount.getId(),
+                SourceType.ACCOUNT,
+                destinationAccount.getId(),
+                transferRequest.getAmount()
+        );
     }
 }
