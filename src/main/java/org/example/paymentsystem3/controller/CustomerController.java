@@ -26,7 +26,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/customers")
 @RequiredArgsConstructor
-@Tag(name = "Customer Management", description = "API для управления клиентами")
+@Tag(name = "Customer Management", description = "API for customer management")
 public class CustomerController {
 
     private final CustomerService customerService;

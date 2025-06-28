@@ -66,6 +66,16 @@ public class TransactionService {
 
     @Transactional(readOnly = true)
     public List<TransactionResponseDto> getAllTransactionsByCustomer(Long customerId) {
+
+        if (customerId == null) {
+            throw new CustomerException("customerId is null");
+        }
+
+
+        if (!customerRepository.existsById(customerId)) {
+            throw new CustomerException("customer.notFound");
+        }
+
         List<TransactionEntity> transactions = transactionRepository.findByCustomerId(customerId);
         return transactions.stream()
                 .map(transactionMapper::toResponseDTO)
@@ -80,53 +90,6 @@ public class TransactionService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional
-    public TransactionResponseDto createTransaction(TransactionRequestDto requestDTO) {
-        CustomerEntity customer = customerRepository.findById(requestDTO.getCustomerId())
-                .orElseThrow(() -> new CustomerException("user.notFound"));
-
-        // Check for pending transactions of the opposite type
-        if (requestDTO.getSourceType() == SourceType.CARD) {
-            // Check if customer has pending account transactions
-            if (hasPendingAccountTransactions(customer.getId())) {
-                throw new TransactionException("customer.has.pending.account.transactions");
-            }
-
-            if (!cardService.canUseForPayment(requestDTO.getSourceId(), requestDTO.getAmount())) {
-                throw new CardException("transaction.card.cannot.use");
-            }
-        } else if (requestDTO.getSourceType() == SourceType.ACCOUNT) {
-            // Check if customer has pending card transactions
-            if (hasPendingCardTransactions(customer.getId())) {
-                throw new TransactionException("customer.has.pending.card.transactions");
-            }
-
-            try {
-                // This will throw an exception if the account doesn't have sufficient balance
-                accountService.deductBalance(requestDTO.getSourceId(), BigDecimal.ZERO);
-            } catch (BusinessException e) {
-                throw new AccountException("transaction.account.cannot.use");
-            }
-        } else {
-            throw new TransactionException("transaction.invalid.source.type");
-        }
-
-        TransactionEntity transaction = TransactionEntity.builder()
-                .customer(customer)
-                .sourceType(requestDTO.getSourceType())
-                .sourceId(requestDTO.getSourceId())
-                .destinationType(requestDTO.getDestinationType())
-                .destinationId(requestDTO.getDestinationId())
-                .amount(requestDTO.getAmount())
-                .transactionStatus(TransactionStatus.PENDING)
-                .build();
-
-        TransactionEntity savedTransaction = transactionRepository.save(transaction);
-        log.info("Created new transaction with id: {} for customer: {}",
-                savedTransaction.getId(), customer.getId());
-
-        return transactionMapper.toResponseDTO(savedTransaction);
-    }
 
     @Transactional
     public void processTransaction(Long id) {
@@ -176,6 +139,16 @@ public class TransactionService {
         log.info("Found {} pending transactions to process", pendingTransactions.size());
 
         for (TransactionEntity transaction : pendingTransactions) {
+
+            if (transaction == null) {
+                log.warn("Null transaction found in pending transactions list, skipping");
+                continue;
+            }
+
+            if (transaction.getId() == null) {
+                log.warn("Transaction with null ID found, skipping");
+                continue;
+            }
             try {
                 processTransaction(transaction.getId());
             } catch (Exception e) {

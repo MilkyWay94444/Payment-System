@@ -81,6 +81,7 @@ public class CardController {
     }
 
     @PutMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update card data")
     public ResponseEntity<CardResponseDto> updateCard(@Valid @RequestBody CardUpdateDto cardUpdate) {
         CardResponseDto card = cardService.update(cardUpdate);
@@ -88,6 +89,7 @@ public class CardController {
     }
 
     @PutMapping("/{id}/activate")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Activate card")
     public ResponseEntity<Void> activateCard(@PathVariable Long id) {
         cardService.activateCard(id);
@@ -110,21 +112,30 @@ public class CardController {
         return ResponseEntity.ok(canUse);
     }
 
-    @PutMapping("/{id}/debit")
-    @Operation(summary = "Charge the card")
-    public ResponseEntity<Void> debitCard(
+    @PutMapping("/{id}/deduct-balance")
+    @Operation(summary = "Decrease account balance")
+    public ResponseEntity<CardResponseDto> debitCard(
             @PathVariable Long id,
             @RequestParam BigDecimal amount) {
         cardService.debitCard(id, amount);
-        return ResponseEntity.ok().build();
+        CardResponseDto card = cardService.findById(id);
+        return ResponseEntity.ok(card);
     }
 
-    @PutMapping("/{id}/credit")
-    @Operation(summary = "Refill card")
-    public ResponseEntity<Void> creditCard(
+    @PutMapping("/{id}/add-balance")
+    @Operation(summary = "Replenish account balance")
+    public ResponseEntity<CardResponseDto> creditCard(
             @PathVariable Long id,
             @RequestParam BigDecimal amount) {
         cardService.creditCard(id, amount);
-        return ResponseEntity.ok().build();
+        CardResponseDto card = cardService.findById(id);
+        return ResponseEntity.ok(card);
+    }
+
+    @GetMapping("/{id}/is-expired")
+    @Operation(summary = "Check whether the card has expired")
+    public ResponseEntity<Boolean> isCardExpired(@PathVariable Long id) {
+        boolean isExpired = cardService.isCardExpired(id);
+        return ResponseEntity.ok(isExpired);
     }
 }

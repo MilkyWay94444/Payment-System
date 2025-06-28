@@ -27,17 +27,13 @@ public class AuthService {
     private final AuthMapper authMapper;
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
+    private final org.example.paymentsystem3.repository.CustomerRepository customerRepository;
 
-    /**
-     * Authenticates a user and returns a JWT token
-     *
-     * @param loginRequest the login request containing username and password
-     * @return a response containing the JWT token and user information
-     */
+
     @Transactional
     public LoginResponseDto login(LoginRequestDto loginRequest) {
         try {
-            // Authenticate the user
+
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
                             loginRequest.getUsername(),
@@ -57,30 +53,25 @@ public class AuthService {
 
             String token = jwtUtil.generateToken(userDetails);
 
-            
+
             LoginResponseDto response = authMapper.toLoginResponse(user);
             response.setToken(token);
 
             return response;
         } catch (AuthenticationException e) {
-            throw new RuntimeException("Invalid username or password", e);
+            throw new org.example.paymentsystem3.exception.AuthException("auth.credentials.invalid");
         }
     }
 
-    /**
-     * Registers a new user and returns a JWT token
-     *
-     * @param registerRequest the registration request
-     * @return a response containing the JWT token and user information
-     */
+
     @Transactional
     public LoginResponseDto register(AuthRequestDto registerRequest) {
-        // Check if user identifier is already taken
+
         if (userService.findByUserIdentifier(registerRequest.getUserIdentifier()).isPresent()) {
-            throw new org.example.paymentsystem3.exception.AuthException("User identifier already exists: " + registerRequest.getUserIdentifier());
+            throw new org.example.paymentsystem3.exception.AuthException("user.identifier.exists");
         }
 
-        // Create the user
+        //sdes
         UserRole role = registerRequest.getRole() != null ? registerRequest.getRole() : UserRole.USER;
         UserEntity user;
         try {
@@ -89,44 +80,40 @@ public class AuthService {
                     registerRequest.getPassword(),
                     role,
                     registerRequest.getUserIdentifier()
+
             );
         } catch (RuntimeException e) {
-            // If the exception is about username already existing, throw an AuthException
+
             if (e.getMessage() != null && e.getMessage().contains("Username already exists")) {
-                throw new org.example.paymentsystem3.exception.AuthException("Username already exists: " + registerRequest.getUsername());
+                throw new org.example.paymentsystem3.exception.AuthException("user.username.exists");
             }
-            // Otherwise, rethrow the original exception
+
             throw e;
         }
 
-        // Load user details for token generation
+
         UserDetails userDetails = userDetailsService.loadUserByUsername(user.getUsername());
 
-        // Generate token
+
         String token = jwtUtil.generateToken(userDetails);
 
-        // Create response
+
         LoginResponseDto response = authMapper.toLoginResponse(user);
         response.setToken(token);
 
         return response;
     }
 
-    /**
-     * Validates a JWT token
-     *
-     * @param token the JWT token to validate
-     * @return true if the token is valid, false otherwise
-     */
+
     public void validateToken(String token) {
         String username = jwtUtil.extractUsername(token);
         if (username == null) {
-            throw new RuntimeException("Invalid token");
+            throw new org.example.paymentsystem3.exception.AuthException("auth.token.invalid");
         }
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
         if (!jwtUtil.validateToken(token, userDetails)) {
-            throw new RuntimeException("Invalid or expired token");
+            throw new org.example.paymentsystem3.exception.AuthException("auth.token.expired");
         }
     }
 }

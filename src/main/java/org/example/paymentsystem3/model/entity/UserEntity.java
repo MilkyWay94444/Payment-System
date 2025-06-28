@@ -38,8 +38,7 @@ public class UserEntity {
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private UserStatus status = UserStatus.ACTIVE;
-    
-    // Field to link with Customer (e.g., finCode)
+
     @Column(unique = true)
     private String userIdentifier;
     

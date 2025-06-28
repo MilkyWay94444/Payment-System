@@ -97,6 +97,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(error);
     }
 
+    @ExceptionHandler(UserException.class)
+    public ResponseEntity<ErrorResponseDto> handleUserException(
+            UserException ex, WebRequest request) {
+
+        String localizedMessage = getMessage(ex.getMessage());
+        ErrorResponseDto error = errorMapper.createBusinessError(
+                localizedMessage,
+                request.getDescription(false)
+        );
+        return ResponseEntity.badRequest().body(error);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponseDto> handleBadCredentials(
             BadCredentialsException ex, WebRequest request) {

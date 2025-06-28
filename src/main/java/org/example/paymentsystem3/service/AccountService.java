@@ -1,6 +1,7 @@
 package org.example.paymentsystem3.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.paymentsystem3.constants.PaymentLimits;
 import org.example.paymentsystem3.exception.BusinessException;
 import org.example.paymentsystem3.exception.AccountException;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional
 public class AccountService {
 
@@ -55,7 +57,7 @@ public class AccountService {
     }
 
     public AccountResponseDto createAccount(Long customerId) {
-        // Проверяем существование клиента
+
         CustomerEntity customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new CustomerException("customer.notFound"));
 
@@ -64,7 +66,7 @@ public class AccountService {
             throw new AccountException("account.limit.exceeded");
         }
 
-        // Создаем новый счет
+
         AccountEntity account = AccountEntity.builder()
                 .accountNumber(generateAccountNumber())
                 .customer(customer)
@@ -168,7 +170,7 @@ public class AccountService {
 
         LocalDateTime expirationDate = account.getExpirationDate();
         if (expirationDate == null) {
-            return false; // Если дата истечения не установлена, считаем что счет не истек
+            return false;
         }
 
         return expirationDate.isBefore(LocalDateTime.now());
@@ -185,6 +187,44 @@ public class AccountService {
         if (!expiredAccounts.isEmpty()) {
             accountRepository.saveAll(expiredAccounts);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean canUseForPayment(Long accountId, BigDecimal amount) {
+        if (accountId == null || amount == null) {
+            return false;
+        }
+
+        AccountEntity account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new AccountException("account.notFound"));
+
+        if (account.getAccountStatus() != AccountStatus.ACTIVE) {
+            log.info("Account {} cannot be used for payment: not active", accountId);
+            return false;
+        }
+
+        if (account.getExpirationDate() == null) {
+            log.info("Account {} cannot be used for payment: no expiration date", accountId);
+            return false;
+        }
+
+        if (account.getExpirationDate().isBefore(LocalDateTime.now())) {
+            log.info("Account {} cannot be used for payment: expired", accountId);
+            return false;
+        }
+
+        if (account.getBalance() == null || account.getBalance().compareTo(amount) < 0) {
+            log.info("Account {} cannot be used for payment: insufficient balance", accountId);
+            return false;
+        }
+
+        BigDecimal remainingBalance = account.getBalance().subtract(amount);
+        if (remainingBalance.compareTo(paymentLimits.getMinAccountBalance()) < 0) {
+            log.info("Account {} cannot be used for payment: remaining balance would be below minimum", accountId);
+            return false;
+        }
+
+        return true;
     }
 
     private String generateAccountNumber() {

@@ -48,10 +48,4 @@ public class MonitoringController {
         return ResponseEntity.ok(statistics);
     }
 
-    @PostMapping("/update-transaction-stats")
-    @Operation(summary = "Update transaction statistics for all clients")
-    public ResponseEntity<Void> updateAllCustomersTransactionStats() {
-        monitoringService.updateAllCustomersTransactionStats();
-        return ResponseEntity.ok().build();
-    }
 }

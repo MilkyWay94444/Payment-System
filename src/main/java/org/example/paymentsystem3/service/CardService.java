@@ -3,7 +3,6 @@ package org.example.paymentsystem3.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.paymentsystem3.constants.PaymentLimits;
-import org.example.paymentsystem3.exception.BusinessException;
 import org.example.paymentsystem3.exception.CardException;
 import org.example.paymentsystem3.exception.CustomerException;
 import org.example.paymentsystem3.mapper.CardMapper;
@@ -176,7 +175,7 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public boolean canUseForPayment(Long id, BigDecimal amount) {
+    public Boolean canUseForPayment(Long id, BigDecimal amount) {
         CardEntity card = cardRepository.findById(id)
                 .orElseThrow(() -> new CardException("card.notFound"));
 
@@ -200,7 +199,6 @@ public class CardService {
             return false;
         }
 
-        // Check if the remaining balance would be less than the minimum required amount
         BigDecimal remainingBalance = card.getBalance().subtract(amount);
         if (remainingBalance.compareTo(paymentLimits.getMinCardBalance()) < 0) {
             log.info("Card {} cannot be used for payment: remaining balance would be below minimum", id);
@@ -306,5 +304,22 @@ public class CardService {
             cardRepository.saveAll(expiredCards);
             log.info("Marked {} cards as expired", expiredCards.size());
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean isCardExpired(Long cardId) {
+        if (cardId == null) {
+            throw new CardException("card.invalid.parameters");
+        }
+
+        CardEntity card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new CardException("card.notFound"));
+
+        LocalDateTime expirationDate = card.getExpirationDate();
+        if (expirationDate == null) {
+            return false;
+        }
+
+        return expirationDate.isBefore(LocalDateTime.now());
     }
 }

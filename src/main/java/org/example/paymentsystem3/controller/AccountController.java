@@ -9,6 +9,7 @@ import org.example.paymentsystem3.model.dto.update.AccountUpdateDto;
 import org.example.paymentsystem3.service.AccountService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -65,6 +66,7 @@ public class AccountController {
         return ResponseEntity.ok(account);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/activate")
     @Operation(summary = "Activate account")
     public ResponseEntity<AccountResponseDto> activateAccount(@PathVariable Long id) {
@@ -88,10 +90,29 @@ public class AccountController {
         return ResponseEntity.ok(account);
     }
 
+    @PutMapping("/{id}/deduct-balance")
+    @Operation(summary = "Decrease account balance")
+    public ResponseEntity<AccountResponseDto> deductBalance(
+            @PathVariable Long id,
+            @RequestParam BigDecimal amount) {
+        accountService.deductBalance(id, amount);
+        AccountResponseDto account = accountService.getAccountById(id);
+        return ResponseEntity.ok(account);
+    }
+
     @GetMapping("/{id}/is-expired")
     @Operation(summary = "Check whether the account has expired")
     public ResponseEntity<Boolean> isAccountExpired(@PathVariable Long id) {
         boolean isExpired = accountService.isAccountExpired(id);
         return ResponseEntity.ok(isExpired);
+    }
+
+    @GetMapping("/{id}/can-use-for-payment")
+    @Operation(summary = "Check whether the account can be used for payment")
+    public ResponseEntity<Boolean> canUseForPayment(
+            @PathVariable Long id,
+            @RequestParam BigDecimal amount) {
+        boolean canUse = accountService.canUseForPayment(id, amount);
+        return ResponseEntity.ok(canUse);
     }
 }

@@ -27,9 +27,8 @@ public class AuthRequestDto {
     @NotBlank(message = "User identifier is required")
     private String userIdentifier;
     
-    // Optional customer data for registration
+
     private String firstName;
     private String lastName;
-    private String finCode;
     private Integer age;
 }
