@@ -162,7 +162,7 @@ public class GlobalExceptionHandler {
         try {
             return messageSource.getMessage(key, null, LocaleContextHolder.getLocale());
         } catch (Exception e) {
-            return key; // Возвращаем ключ, если перевод не найден
+            return key;
         }
     }
 }

@@ -18,16 +18,5 @@ public interface UserMapper {
 
     List<UserResponseDto> toResponseDtoList(List<UserEntity> users);
 
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "lastLoginDate", ignore = true)
-    @Mapping(target = "registrationDate", ignore = true)
-    @Mapping(target = "status", constant = "ACTIVE")
-    UserEntity toEntity(UserRequestDto requestDto);
 
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "lastLoginDate", ignore = true)
-    @Mapping(target = "registrationDate", ignore = true)
-    @Mapping(target = "userIdentifier", ignore = true)
-    void updateEntityFromDto(UserUpdateDto updateDto, @MappingTarget UserEntity user);
 }

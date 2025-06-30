@@ -101,14 +101,14 @@ public class TransactionService {
         }
 
         try {
-            // Debit source
+
             if (transaction.getSourceType() == SourceType.CARD) {
                 cardService.debitCard(transaction.getSourceId(), transaction.getAmount());
             } else if (transaction.getSourceType() == SourceType.ACCOUNT) {
                 accountService.deductBalance(transaction.getSourceId(), transaction.getAmount());
             }
 
-            // Credit destination
+
             if (transaction.getDestinationType() == SourceType.CARD) {
                 cardService.creditCard(transaction.getDestinationId(), transaction.getAmount());
             } else if (transaction.getDestinationType() == SourceType.ACCOUNT) {
@@ -209,24 +209,24 @@ public class TransactionService {
     }
     @Transactional
     public TransactionResponseDto transferBetweenCards(CardToCardTransferRequestDto transferRequest) {
-        // Validate source card exists and has sufficient balance
+
         CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
                 .orElseThrow(() -> new CardException("card.source.notFound"));
 
         CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
                 .orElseThrow(() -> new CardException("card.destination.notFound"));
 
-        // Check if customer has pending account transactions
+
         if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
             throw new TransactionException("customer.has.pending.account.transactions");
         }
 
-        // Check if source card can be used for payment
+
         if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
-            throw new CardException("card.source.cannot.use");
+            throw new CardException("card.insufficient.balance");
         }
 
-        // Create transaction record using helper method
+
         CustomerEntity customer = sourceCard.getCustomer();
         return createTransferTransaction(
                 customer,
@@ -240,25 +240,25 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponseDto transferFromCardToAccount(CardToAccountTransferRequestDto transferRequest) {
-        // Validate source card exists and has sufficient balance
+
         CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
                 .orElseThrow(() -> new CardException("card.source.notFound"));
 
-        // Validate destination account exists
+
         AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
                 .orElseThrow(() -> new AccountException("account.destination.notFound"));
 
-        // Check if customer has pending account transactions
+
         if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
             throw new TransactionException("customer.has.pending.account.transactions");
         }
 
-        // Check if source card can be used for payment
+
         if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
-            throw new CardException("card.source.cannot.use");
+            throw new CardException("card.insufficient.balance");
         }
 
-        // Create transaction record using helper method
+
         CustomerEntity customer = sourceCard.getCustomer();
         return createTransferTransaction(
                 customer,
@@ -272,27 +272,27 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponseDto transferFromAccountToCard(AccountToCardTransferRequestDto transferRequest) {
-        // Validate source account exists
+
         AccountEntity sourceAccount = accountRepository.findById(transferRequest.getSourceAccountId())
                 .orElseThrow(() -> new AccountException("account.source.notFound"));
 
-        // Validate destination card exists
+
         CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
                 .orElseThrow(() -> new CardException("card.destination.notFound"));
 
-        // Check if customer has pending card transactions
+
         if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
             throw new TransactionException("customer.has.pending.card.transactions");
         }
 
-        // Check if source account has sufficient balance
+
         try {
-            accountService.deductBalance(sourceAccount.getId(), BigDecimal.ZERO);
+            accountService.deductBalance(sourceAccount.getId(), transferRequest.getAmount());
         } catch (BusinessException e) {
             throw new AccountException("account.insufficient.balance");
         }
 
-        // Create transaction record using helper method
+
         CustomerEntity customer = sourceAccount.getCustomer();
         return createTransferTransaction(
                 customer,
@@ -306,27 +306,27 @@ public class TransactionService {
 
     @Transactional
     public TransactionResponseDto transferBetweenAccounts(AccountToAccountTransferRequestDto transferRequest) {
-        // Validate source account exists
+
         AccountEntity sourceAccount = accountRepository.findById(transferRequest.getSourceAccountId())
                 .orElseThrow(() -> new AccountException("account.source.notFound"));
 
-        // Validate destination account exists
+
         AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
                 .orElseThrow(() -> new AccountException("account.destination.notFound"));
 
-        // Check if customer has pending card transactions
+
         if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
             throw new TransactionException("customer.has.pending.card.transactions");
         }
 
-        // Check if source account has sufficient balance
+
         try {
-            accountService.deductBalance(sourceAccount.getId(), BigDecimal.ZERO);
+            accountService.deductBalance(sourceAccount.getId(), transferRequest.getAmount());
         } catch (BusinessException e) {
             throw new AccountException("account.insufficient.balance");
         }
 
-        // Create transaction record using helper method
+
         CustomerEntity customer = sourceAccount.getCustomer();
         return createTransferTransaction(
                 customer,

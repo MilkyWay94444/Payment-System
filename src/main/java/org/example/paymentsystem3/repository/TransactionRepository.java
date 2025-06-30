@@ -19,10 +19,6 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
 
     List<TransactionEntity> findByTransactionStatus(TransactionStatus status);
 
-    List<TransactionEntity> findBySourceTypeAndSourceId(SourceType sourceType, Long sourceId);
-
-
-    List<TransactionEntity> findByCustomerIdAndTransactionStatus(@Param("customerId") Long customerId, @Param("status") TransactionStatus status);
 
     @Query("SELECT t FROM TransactionEntity t WHERE t.customer.id = :customerId AND t.createdAt BETWEEN :startDate AND :endDate")
     List<TransactionEntity> findByCustomerIdAndDateRange(
@@ -38,20 +34,9 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
             @Param("endDate") LocalDateTime endDate
     );
 
-    @Query("SELECT t FROM TransactionEntity t WHERE t.transactionStatus = 'PENDING' AND CAST(t.createdAt AS date) = CURRENT_DATE")
-    List<TransactionEntity> findTodayPendingTransactions();
-
     @Query("SELECT t FROM TransactionEntity t WHERE t.transactionStatus = 'PENDING'")
     List<TransactionEntity> findAllPendingTransactions();
 
-    @Query("SELECT COUNT(t) > 0 FROM TransactionEntity t WHERE t.customer.id = :customerId AND CAST(t.createdAt AS date) = CURRENT_DATE AND t.sourceType = :sourceType")
-    boolean hasTransactionTodayBySourceType(@Param("customerId") Long customerId, @Param("sourceType") SourceType sourceType);
-
-    @Query("SELECT COUNT(t) > 0 FROM TransactionEntity t WHERE t.customer.id = :customerId AND CAST(t.createdAt AS date) = CURRENT_DATE")
-    boolean hasAnyTransactionToday(@Param("customerId") Long customerId);
-
-    @Query("SELECT t FROM TransactionEntity t WHERE t.customer.id = :customerId ORDER BY t.createdAt DESC")
-    List<TransactionEntity> findByCustomerIdOrderByCreatedAtDesc(@Param("customerId") Long customerId);
 
     @Query("SELECT COUNT(t) > 0 FROM TransactionEntity t WHERE t.customer.id = :customerId AND t.sourceType = :sourceType AND t.transactionStatus = :status")
     boolean existsByCustomerIdAndSourceTypeAndStatus(

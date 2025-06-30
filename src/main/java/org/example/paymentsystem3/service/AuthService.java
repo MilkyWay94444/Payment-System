@@ -71,7 +71,7 @@ public class AuthService {
             throw new org.example.paymentsystem3.exception.AuthException("user.identifier.exists");
         }
 
-        //sdes
+
         UserRole role = registerRequest.getRole() != null ? registerRequest.getRole() : UserRole.USER;
         UserEntity user;
         try {

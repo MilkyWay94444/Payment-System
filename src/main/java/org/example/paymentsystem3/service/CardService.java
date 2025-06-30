@@ -233,7 +233,7 @@ public class CardService {
             throw new CardException("card.insufficient.balance");
         }
 
-        // Check if the remaining balance would be less than the minimum required amount
+
         BigDecimal remainingBalance = card.getBalance().subtract(amount);
         if (remainingBalance.compareTo(paymentLimits.getMinCardBalance()) < 0) {
             throw new CardException("card.minimum.balance.required");
