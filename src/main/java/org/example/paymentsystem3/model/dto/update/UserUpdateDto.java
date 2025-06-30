@@ -21,7 +21,6 @@ public class UserUpdateDto {
     @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
     private String username;
 
-    // Password is optional during update
     @Size(min = 6, message = "Password must be at least 6 characters")
     private String password;
 

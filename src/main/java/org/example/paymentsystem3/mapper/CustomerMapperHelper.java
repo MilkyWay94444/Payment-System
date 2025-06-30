@@ -12,16 +12,12 @@ public class CustomerMapperHelper {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /**
-     * Кодирует пароль
-     */
+
     public String encodePassword(String rawPassword) {
         return passwordEncoder.encode(rawPassword);
     }
 
-    /**
-     * Проверяет соответствие пароля
-     */
+
     public boolean matchesPassword(String rawPassword, String encodedPassword) {
         return passwordEncoder.matches(rawPassword, encodedPassword);
     }

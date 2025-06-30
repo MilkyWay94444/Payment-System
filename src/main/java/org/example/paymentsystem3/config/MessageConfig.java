@@ -17,7 +17,7 @@ public class MessageConfig {
         ReloadableResourceBundleMessageSource messageSource = new ReloadableResourceBundleMessageSource();
         messageSource.setBasename("classpath:messages");
         messageSource.setDefaultEncoding("UTF-8");
-        messageSource.setCacheSeconds(3600); // Refresh cache once per hour
+        messageSource.setCacheSeconds(3600);
         return messageSource;
     }
 

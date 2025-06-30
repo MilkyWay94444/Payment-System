@@ -15,8 +15,6 @@ import java.util.Optional;
 @Repository
 public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> {
 
-    Optional<CustomerEntity> findByFinCode(String finCode);
-
     boolean existsByFinCode(String finCode);
 
     List<CustomerEntity> findByCustomerStatus(CustomerStatus customerStatus);
@@ -24,9 +22,5 @@ public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> 
     @Query("SELECT c FROM CustomerEntity c WHERE c.monthlyTransactionAmount > :amount")
     List<CustomerEntity> findCustomersWithHighTransactionAmount(@Param("amount") BigDecimal amount);
 
-    @Query("SELECT c FROM CustomerEntity c WHERE c.lastTransactionDate BETWEEN :startDate AND :endDate")
-    List<CustomerEntity> findCustomersWithTransactionsBetween(
-            @Param("startDate") LocalDateTime startDate,
-            @Param("endDate") LocalDateTime endDate
-    );
+
 }

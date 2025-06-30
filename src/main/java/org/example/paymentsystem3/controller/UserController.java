@@ -22,42 +22,42 @@ import java.util.List;
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "User Management", description = "API для управления пользователями (только для админов)")
+@Tag(name = "User Management", description = "API for user management (for admins only)")
 public class UserController {
 
     private final UserService userService;
     private final UserMapper userMapper;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Получить пользователя по ID")
+    @Operation(summary = "Get user by ID")
     public ResponseEntity<UserResponseDto> getUserById(@PathVariable Long id) {
         UserEntity user = userService.findById(id);
         return ResponseEntity.ok(userMapper.toResponseDto(user));
     }
 
     @GetMapping("/username/{username}")
-    @Operation(summary = "Получить пользователя по имени пользователя")
+    @Operation(summary = "Get a user by user name")
     public ResponseEntity<UserResponseDto> getUserByUsername(@PathVariable String username) {
         UserEntity user = userService.findByUsername(username);
         return ResponseEntity.ok(userMapper.toResponseDto(user));
     }
 
     @GetMapping
-    @Operation(summary = "Получить всех пользователей")
+    @Operation(summary = "Get all users")
     public ResponseEntity<List<UserResponseDto>> getAllUsers() {
         List<UserEntity> users = userService.findAll();
         return ResponseEntity.ok(userMapper.toResponseDtoList(users));
     }
 
     @GetMapping("/status/{status}")
-    @Operation(summary = "Получить пользователей по статусу")
+    @Operation(summary = "Get users by status")
     public ResponseEntity<List<UserResponseDto>> getUsersByStatus(@PathVariable UserStatus status) {
         List<UserEntity> users = userService.findByStatus(status);
         return ResponseEntity.ok(userMapper.toResponseDtoList(users));
     }
-
+    
     @PostMapping
-    @Operation(summary = "Создать нового пользователя")
+    @Operation(summary = "Create a new user")
     public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody UserRequestDto requestDto) {
         UserEntity user = userService.create(
                 requestDto.getUsername(),
@@ -69,7 +69,7 @@ public class UserController {
     }
 
     @PutMapping
-    @Operation(summary = "Обновить данные пользователя")
+    @Operation(summary = "Update user data")
     public ResponseEntity<UserResponseDto> updateUser(@Valid @RequestBody UserUpdateDto updateDto) {
         UserEntity user = userService.update(
                 updateDto.getId(),
@@ -82,14 +82,14 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Удалить пользователя")
+    @Operation(summary = "Delete user")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/activate")
-    @Operation(summary = "Активировать пользователя")
+    @Operation(summary = "Activate user")
     public ResponseEntity<UserResponseDto> activateUser(@PathVariable Long id) {
         userService.changeStatus(id, UserStatus.ACTIVE);
         UserEntity user = userService.findById(id);
@@ -97,7 +97,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}/disable")
-    @Operation(summary = "Деактивировать пользователя")
+    @Operation(summary = "Deactivate user")
     public ResponseEntity<UserResponseDto> disableUser(@PathVariable Long id) {
         userService.changeStatus(id, UserStatus.DISABLED);
         UserEntity user = userService.findById(id);

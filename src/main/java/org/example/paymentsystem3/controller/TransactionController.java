@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.example.paymentsystem3.model.dto.request.AccountToAccountTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.AccountToCardTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.CardToAccountTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.CardToCardTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.TransactionRequestDto;
 import org.example.paymentsystem3.model.dto.response.TransactionResponseDto;
 import org.example.paymentsystem3.model.enums.TransactionStatus;
@@ -28,20 +32,21 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/transactions")
 @RequiredArgsConstructor
-@Tag(name = "Transaction Management", description = "API для управления транзакциями")
+@Tag(name = "Transaction Management", description = "API for transaction management")
 public class TransactionController {
 
     private final TransactionService transactionService;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Получить транзакцию по ID")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get transaction by ID")
     public ResponseEntity<TransactionResponseDto> getTransactionById(@PathVariable Long id) {
         TransactionResponseDto transaction = transactionService.getTransactionById(id);
         return ResponseEntity.ok(transaction);
     }
 
     @GetMapping("/customer/{customerId}")
-    @Operation(summary = "Получить все транзакции клиента")
+    @Operation(summary = "Get all customer transactions")
     public ResponseEntity<List<TransactionResponseDto>> getTransactionsByCustomer(@PathVariable Long customerId) {
         List<TransactionResponseDto> transactions = transactionService.getAllTransactionsByCustomer(customerId);
         return ResponseEntity.ok(transactions);
@@ -49,22 +54,15 @@ public class TransactionController {
 
     @GetMapping("/status/{status}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Получить транзакции по статусу (только для админов)")
+    @Operation(summary = "Get transactions by status (for admins only)")
     public ResponseEntity<List<TransactionResponseDto>> getTransactionsByStatus(@PathVariable TransactionStatus status) {
         List<TransactionResponseDto> transactions = transactionService.getTransactionsByStatus(status);
         return ResponseEntity.ok(transactions);
     }
 
-    @PostMapping
-    @Operation(summary = "Создать новую транзакцию")
-    public ResponseEntity<TransactionResponseDto> createTransaction(@Valid @RequestBody TransactionRequestDto requestDTO) {
-        TransactionResponseDto transaction = transactionService.createTransaction(requestDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
-    }
-
     @PutMapping("/{id}/process")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Обработать конкретную транзакцию (только для админов)")
+    @Operation(summary = "Process a specific transaction (for admins only)")
     public ResponseEntity<Void> processTransaction(@PathVariable Long id) {
         transactionService.processTransaction(id);
         return ResponseEntity.ok().build();
@@ -72,21 +70,21 @@ public class TransactionController {
 
     @PutMapping("/process-all-pending")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Обработать все ожидающие транзакции (только для админов)")
+    @Operation(summary = "Process all pending transactions (for admins only)")
     public ResponseEntity<Void> processAllPendingTransactions() {
         transactionService.processAllPendingTransactions();
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/customer/{customerId}/monthly-amount")
-    @Operation(summary = "Получить месячную сумму транзакций клиента")
+    @Operation(summary = "Get the monthly amount of customer transactions")
     public ResponseEntity<BigDecimal> getMonthlyTransactionAmount(@PathVariable Long customerId) {
         BigDecimal monthlyAmount = transactionService.getMonthlyTransactionAmount(customerId);
         return ResponseEntity.ok(monthlyAmount);
     }
 
     @GetMapping("/customer/{customerId}/date-range")
-    @Operation(summary = "Получить транзакции клиента за период")
+    @Operation(summary = "Receive customer transactions for the period")
     public ResponseEntity<List<TransactionResponseDto>> getTransactionsByDateRange(
             @PathVariable Long customerId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
@@ -94,5 +92,33 @@ public class TransactionController {
         List<TransactionResponseDto> transactions = transactionService.getTransactionsByDateRange(
                 customerId, startDate, endDate);
         return ResponseEntity.ok(transactions);
+    }
+
+    @PostMapping("/card-to-card")
+    @Operation(summary = "Transfer of funds between cards")
+    public ResponseEntity<TransactionResponseDto> transferBetweenCards(@Valid @RequestBody CardToCardTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferBetweenCards(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/card-to-account")
+    @Operation(summary = "Transfer of funds from card to account")
+    public ResponseEntity<TransactionResponseDto> transferFromCardToAccount(@Valid @RequestBody CardToAccountTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferFromCardToAccount(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/account-to-card")
+    @Operation(summary = "Transfer of funds from account to card")
+    public ResponseEntity<TransactionResponseDto> transferFromAccountToCard(@Valid @RequestBody AccountToCardTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferFromAccountToCard(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
+    }
+
+    @PostMapping("/account-to-account")
+    @Operation(summary = "Transfer of funds between accounts")
+    public ResponseEntity<TransactionResponseDto> transferBetweenAccounts(@Valid @RequestBody AccountToAccountTransferRequestDto transferRequest) {
+        TransactionResponseDto transaction = transactionService.transferBetweenAccounts(transferRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(transaction);
     }
 }

@@ -17,10 +17,6 @@ public class ErrorMapper {
         );
     }
 
-    public ErrorResponseDto createValidationError(String message, String path) {
-        return createErrorResponse(message, "VALIDATION_ERROR", path);
-    }
-
     public ErrorResponseDto createBusinessError(String message, String path) {
         return createErrorResponse(message, "BUSINESS_ERROR", path);
     }
@@ -29,7 +25,4 @@ public class ErrorMapper {
         return createErrorResponse(message, "AUTHENTICATION_ERROR", path);
     }
 
-    public ErrorResponseDto createAuthorizationError(String message, String path) {
-        return createErrorResponse(message, "AUTHORIZATION_ERROR", path);
-    }
 }
