@@ -9,5 +9,5 @@ import org.springframework.stereotype.Component;
 @Data
 public class JwtProperties {
     private String secret = "mySecretKey12345678901234567890123456789012345678901234567890";
-    private Long expiration = 86400000L; // 24 hours
+    private Long expiration = 86400000L;
 }

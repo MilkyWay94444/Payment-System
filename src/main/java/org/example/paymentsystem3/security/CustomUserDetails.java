@@ -54,11 +54,4 @@ public class CustomUserDetails implements UserDetails {
         return user;
     }
 
-    public Long getUserId() {
-        return user.getId();
-    }
-
-    public String getUserIdentifier() {
-        return user.getUserIdentifier();
-    }
 }

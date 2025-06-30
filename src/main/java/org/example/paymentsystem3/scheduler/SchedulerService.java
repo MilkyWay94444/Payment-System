@@ -20,10 +20,8 @@ public class SchedulerService {
     private final CardService cardService;
     private final MonitoringService monitoringService;
 
-    /**
-     * Обрабатывает все pending транзакции каждую ночь в полночь
-     */
-    @Scheduled(cron = "0 * * * * *")
+
+    @Scheduled(cron = "40 * * * * *")
     @Transactional
     public void processNightlyTransactions() {
         log.info("Starting nightly transaction processing...");
@@ -36,10 +34,7 @@ public class SchedulerService {
         }
     }
 
-    /**
-     * Проверяет и помечает истекшие карты и счета
-     * Выполняется каждый час
-     */
+
     @Scheduled(cron = "0 * * * * *")
     @Transactional
     public void checkExpiredPaymentMethods() {
@@ -54,10 +49,7 @@ public class SchedulerService {
         }
     }
 
-    /**
-     * Проверяет подозрительную активность клиентов
-     * Выполняется каждый день в 1:00
-     */
+
     @Scheduled(cron = "0 * * * * *")
     @Transactional
     public void checkSuspiciousActivity() {

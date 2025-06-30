@@ -6,7 +6,7 @@ spring:
     name: payment-system3
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/payment_system3
+    url: jdbc:postgresql://localhost:5432/payment-system5
     username: postgres
     password: samedik228
     hikari:
@@ -38,10 +38,6 @@ jwt:
 
 
 application:
-
-  scheduler:
-    payment-processing-cron: "0 * * * * ?" # Каждый день в полночь
-
 
   payment-limits:
     min-card-balance: 10.00

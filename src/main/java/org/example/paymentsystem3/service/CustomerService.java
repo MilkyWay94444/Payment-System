@@ -2,7 +2,9 @@ package org.example.paymentsystem3.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.paymentsystem3.constants.PaymentLimits;
 import org.example.paymentsystem3.exception.BusinessException;
+import org.example.paymentsystem3.exception.CustomerException;
 import org.example.paymentsystem3.mapper.CustomerMapper;
 import org.example.paymentsystem3.model.dto.request.CustomerRequestDto;
 import org.example.paymentsystem3.model.dto.response.CustomerResponseDto;
@@ -28,14 +30,12 @@ public class CustomerService {
     private final AccountRepository accountRepository;
     private final CardRepository cardRepository;
     private final CustomerMapper customerMapper;
-
-    private static final int MAX_ACCOUNTS_PER_CUSTOMER = 3;
-    private static final int MAX_CARDS_PER_CUSTOMER = 5;
+    private final PaymentLimits paymentLimits;
 
     @Transactional(readOnly = true)
     public CustomerResponseDto findById(Long id) {
         CustomerEntity customer = customerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("customer.notFound"));
+                .orElseThrow(() -> new CustomerException("customer.notFound"));
         return customerMapper.toResponseDTO(customer);
     }
 
@@ -58,7 +58,7 @@ public class CustomerService {
     @Transactional
     public CustomerResponseDto create(CustomerRequestDto customerRequest) {
         if (customerRepository.existsByFinCode(customerRequest.getFinCode())) {
-            throw new BusinessException("customer.fincode.exists");
+            throw new CustomerException("customer.fincode.exists");
         }
 
         CustomerEntity customer = CustomerEntity.builder()
@@ -78,7 +78,7 @@ public class CustomerService {
     @Transactional
     public CustomerResponseDto update(CustomerUpdateDto customerUpdate) {
         CustomerEntity customer = customerRepository.findById(customerUpdate.getId())
-                .orElseThrow(() -> new BusinessException("customer.notFound"));
+                .orElseThrow(() -> new CustomerException("customer.notFound"));
 
         customer.setFirstName(customerUpdate.getFirstName());
         customer.setLastName(customerUpdate.getLastName());
@@ -92,7 +92,7 @@ public class CustomerService {
     @Transactional
     public void delete(Long id) {
         CustomerEntity customer = customerRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("customer.notFound"));
+                .orElseThrow(() -> new CustomerException("customer.notFound"));
 
         customerRepository.delete(customer);
         log.info("Deleted customer with id: {}", id);
@@ -109,7 +109,7 @@ public class CustomerService {
     @Transactional(readOnly = true)
     public List<CustomerResponseDto> findHighActivityCustomers() {
         List<CustomerEntity> customers = customerRepository.findCustomersWithHighTransactionAmount(
-                new BigDecimal("100")); // Threshold value
+                paymentLimits.getSuspiciousMonthlyLimit()); // Using configured suspicious monthly limit
         return customers.stream()
                 .map(customerMapper::toResponseDTO)
                 .collect(Collectors.toList());
@@ -118,12 +118,12 @@ public class CustomerService {
     @Transactional(readOnly = true)
     public boolean canCreateCard(Long customerId) {
         long cardCount = cardRepository.countByCustomerId(customerId);
-        return cardCount < MAX_CARDS_PER_CUSTOMER;
+        return cardCount < paymentLimits.getMaxCardsPerCustomer();
     }
 
     @Transactional(readOnly = true)
     public boolean canCreateAccount(Long customerId) {
         long accountCount = accountRepository.countByCustomerId(customerId);
-        return accountCount < MAX_ACCOUNTS_PER_CUSTOMER;
+        return accountCount < paymentLimits.getMaxAccountsPerCustomer();
     }
 }

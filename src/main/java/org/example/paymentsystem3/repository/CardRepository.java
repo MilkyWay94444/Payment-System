@@ -26,15 +26,8 @@ public interface CardRepository extends JpaRepository<CardEntity, Long> {
     @Query("SELECT COUNT(c) FROM CardEntity c WHERE c.customer.id = :customerId")
     long countByCustomerId(@Param("customerId") Long customerId);
 
-    @Query("SELECT c FROM CardEntity c WHERE c.customer.id = :customerId AND c.cardStatus = :status")
-    List<CardEntity> findByCustomerIdAndStatus(@Param("customerId") Long customerId, @Param("status") CardStatus status);
-
     @Query("SELECT c FROM CardEntity c WHERE c.expirationDate < :currentDate AND c.cardStatus != 'EXPIRED'")
     List<CardEntity> findExpiredCards(@Param("currentDate") LocalDateTime currentDate);
 
-    @Query("SELECT c FROM CardEntity c WHERE c.customer.id = :customerId AND c.balance >= :minBalance AND c.cardStatus = 'ACTIVE'")
-    List<CardEntity> findActiveCardsWithSufficientBalance(
-            @Param("customerId") Long customerId,
-            @Param("minBalance") BigDecimal minBalance
-    );
+
 }

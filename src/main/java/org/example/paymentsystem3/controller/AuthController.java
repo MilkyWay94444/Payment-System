@@ -18,27 +18,27 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "API для аутентификации и регистрации пользователей")
+@Tag(name = "Authentication", description = "API for user authentication and registration")
 public class AuthController {
 
     private final AuthService authService;
 
     @PostMapping("/login")
-    @Operation(summary = "Вход в систему")
+    @Operation(summary = "Log in")
     public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto loginRequest) {
         LoginResponseDto response = authService.login(loginRequest);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/register")
-    @Operation(summary = "Регистрация нового пользователя")
+    @Operation(summary = "New user registration")
     public ResponseEntity<LoginResponseDto> register(@Valid @RequestBody AuthRequestDto registerRequest) {
         LoginResponseDto response = authService.register(registerRequest);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/validate")
-    @Operation(summary = "Проверка валидности токена")
+    @Operation(summary = "Checking token validity")
     public ResponseEntity<String> validateToken(@RequestParam String token) {
         authService.validateToken(token);
         return ResponseEntity.ok("Token is valid");

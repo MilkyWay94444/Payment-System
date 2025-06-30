@@ -41,7 +41,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         jwt = authHeader.substring(7);
 
-        // Check if the JWT token is empty or just whitespace
+
         if (jwt == null || jwt.trim().isEmpty()) {
             filterChain.doFilter(request, response);
             return;

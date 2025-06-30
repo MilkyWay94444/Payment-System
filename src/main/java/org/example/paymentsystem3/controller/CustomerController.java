@@ -26,13 +26,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/customers")
 @RequiredArgsConstructor
-@Tag(name = "Customer Management", description = "API для управления клиентами")
+@Tag(name = "Customer Management", description = "API for customer management")
 public class CustomerController {
 
     private final CustomerService customerService;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Получить клиента по ID")
+    @Operation(summary = "Get client by ID")
     public ResponseEntity<CustomerResponseDto> getCustomerById(@PathVariable Long id) {
         CustomerResponseDto customer = customerService.findById(id);
         return ResponseEntity.ok(customer);
@@ -41,7 +41,7 @@ public class CustomerController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Получить всех клиентов (только для админов)")
+    @Operation(summary = "Get all clients (for admins only)")
     public ResponseEntity<List<CustomerResponseDto>> getAllCustomers() {
         List<CustomerResponseDto> customers = customerService.findAll();
         return ResponseEntity.ok(customers);
@@ -49,22 +49,21 @@ public class CustomerController {
 
     @GetMapping("/status/{status}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Получить клиентов по статусу")
+    @Operation(summary = "Get clients by status")
     public ResponseEntity<List<CustomerResponseDto>> getCustomersByStatus(@PathVariable CustomerStatus status) {
         List<CustomerResponseDto> customers = customerService.findByCustomerStatus(status);
         return ResponseEntity.ok(customers);
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
-    @Operation(summary = "Создать нового клиента")
+    @Operation(summary = "Create a new client")
     public ResponseEntity<CustomerResponseDto> createCustomer(@Valid @RequestBody CustomerRequestDto customerRequest) {
         CustomerResponseDto customer = customerService.create(customerRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(customer);
     }
 
     @PutMapping
-    @Operation(summary = "Обновить данные клиента")
+    @Operation(summary = "Update customer data")
     public ResponseEntity<CustomerResponseDto> updateCustomer(@Valid @RequestBody CustomerUpdateDto customerUpdate) {
         CustomerResponseDto customer = customerService.update(customerUpdate);
         return ResponseEntity.ok(customer);
@@ -72,7 +71,7 @@ public class CustomerController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Удалить клиента")
+    @Operation(summary = "Delete client")
     public ResponseEntity<Void> deleteCustomer(@PathVariable Long id) {
         customerService.delete(id);
         return ResponseEntity.noContent().build();
@@ -80,7 +79,7 @@ public class CustomerController {
 
     @GetMapping("/suspicious")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Получить подозрительных клиентов")
+    @Operation(summary = "Get suspicious customers")
     public ResponseEntity<List<CustomerResponseDto>> getSuspiciousCustomers() {
         List<CustomerResponseDto> customers = customerService.findSuspiciousCustomers();
         return ResponseEntity.ok(customers);
@@ -88,21 +87,21 @@ public class CustomerController {
 
     @GetMapping("/high-activity")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Получить клиентов с высокой активностью")
+    @Operation(summary = "Get customers with high activity")
     public ResponseEntity<List<CustomerResponseDto>> getHighActivityCustomers() {
         List<CustomerResponseDto> customers = customerService.findHighActivityCustomers();
         return ResponseEntity.ok(customers);
     }
 
     @GetMapping("/{customerId}/can-create-card")
-    @Operation(summary = "Проверить возможность создания карты")
+    @Operation(summary = "Check if the card can be created")
     public ResponseEntity<Boolean> canCreateCard(@PathVariable Long customerId) {
         boolean canCreate = customerService.canCreateCard(customerId);
         return ResponseEntity.ok(canCreate);
     }
 
     @GetMapping("/{customerId}/can-create-account")
-    @Operation(summary = "Проверить возможность создания счета")
+    @Operation(summary = "Check if the account can be created")
     public ResponseEntity<Boolean> canCreateAccount(@PathVariable Long customerId) {
         boolean canCreate = customerService.canCreateAccount(customerId);
         return ResponseEntity.ok(canCreate);

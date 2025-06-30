@@ -1,8 +1,11 @@
 package org.example.paymentsystem3.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.paymentsystem3.constants.PaymentLimits;
 import org.example.paymentsystem3.exception.BusinessException;
+import org.example.paymentsystem3.exception.AccountException;
+import org.example.paymentsystem3.exception.CustomerException;
 import org.example.paymentsystem3.mapper.AccountMapper;
 import org.example.paymentsystem3.model.dto.response.AccountResponseDto;
 import org.example.paymentsystem3.model.dto.update.AccountUpdateDto;
@@ -22,6 +25,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional
 public class AccountService {
 
@@ -41,28 +45,28 @@ public class AccountService {
     @Transactional(readOnly = true)
     public AccountResponseDto getAccountById(Long id) {
         AccountEntity account = accountRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
         return accountMapper.toResponseDTO(account);
     }
 
     @Transactional(readOnly = true)
     public AccountResponseDto getAccountByNumber(String accountNumber) {
         AccountEntity account = accountRepository.findByAccountNumber(accountNumber)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
         return accountMapper.toResponseDTO(account);
     }
 
     public AccountResponseDto createAccount(Long customerId) {
-        // Проверяем существование клиента
+
         CustomerEntity customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new BusinessException("customer.notFound"));
+                .orElseThrow(() -> new CustomerException("customer.notFound"));
 
 
         if (accountRepository.countByCustomerId(customerId) >= paymentLimits.getMaxAccountsPerCustomer()) {
-            throw new BusinessException("account.limit.exceeded");
+            throw new AccountException("account.limit.exceeded");
         }
 
-        // Создаем новый счет
+
         AccountEntity account = AccountEntity.builder()
                 .accountNumber(generateAccountNumber())
                 .customer(customer)
@@ -78,7 +82,7 @@ public class AccountService {
 
     public AccountResponseDto updateAccount(AccountUpdateDto updateDTO) {
         AccountEntity account = accountRepository.findById(updateDTO.getId())
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
 
         accountMapper.updateEntityFromDTO(updateDTO, account);
         account = accountRepository.save(account);
@@ -87,10 +91,10 @@ public class AccountService {
 
     public AccountResponseDto activateAccount(Long id) {
         AccountEntity account = accountRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
 
         if (account.getAccountStatus() != AccountStatus.NEW) {
-            throw new BusinessException("account.already.activated");
+            throw new AccountException("account.already.activated");
         }
 
         account.setAccountStatus(AccountStatus.ACTIVE);
@@ -101,12 +105,12 @@ public class AccountService {
 
     public void deleteAccount(Long id) {
         AccountEntity account = accountRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
 
         if (account.getBalance() == null) {
             account.setBalance(BigDecimal.ZERO);
         } else if (account.getBalance().compareTo(BigDecimal.ZERO) > 0) {
-            throw new BusinessException("account.has.balance");
+            throw new AccountException("account.has.balance");
         }
 
         accountRepository.delete(account);
@@ -114,11 +118,11 @@ public class AccountService {
 
     public AccountResponseDto addBalance(Long id, BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException("account.amount.invalid");
+            throw new AccountException("account.amount.invalid");
         }
 
         AccountEntity account = accountRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
 
         if (account.getBalance() == null) {
             account.setBalance(amount);
@@ -129,62 +133,44 @@ public class AccountService {
         return accountMapper.toResponseDTO(account);
     }
 
-    public boolean hasAccountsWithSufficientBalance(Long customerId, BigDecimal amount) {
-        if (customerId == null || amount == null) {
-            return false;
-        }
-        List<AccountEntity> accounts = accountRepository
-                .findActiveAccountsWithSufficientBalance(customerId, amount);
-        return accounts != null && !accounts.isEmpty();
-    }
-
-    public AccountEntity getActiveAccountWithSufficientBalance(Long customerId, BigDecimal amount) {
-        if (customerId == null || amount == null) {
-            throw new BusinessException("account.invalid.parameters");
-        }
-
-        List<AccountEntity> accounts = accountRepository
-                .findActiveAccountsWithSufficientBalance(customerId, amount);
-
-        if (accounts == null || accounts.isEmpty()) {
-            throw new BusinessException("account.insufficient.balance");
-        }
-
-        return accounts.get(0); // Возвращаем первый подходящий счет
-    }
-
     public void deductBalance(Long accountId, BigDecimal amount) {
         if (accountId == null || amount == null) {
-            throw new BusinessException("account.invalid.parameters");
+            throw new AccountException("account.invalid.parameters");
         }
 
         AccountEntity account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
 
         if (account.getBalance() == null) {
-            throw new BusinessException("account.insufficient.balance");
+            throw new AccountException("account.insufficient.balance");
         }
 
         if (account.getBalance().compareTo(amount) < 0) {
-            throw new BusinessException("account.insufficient.balance");
+            throw new AccountException("account.insufficient.balance");
         }
 
-        account.setBalance(account.getBalance().subtract(amount));
+        // Check if the remaining balance would be less than the minimum required amount
+        BigDecimal remainingBalance = account.getBalance().subtract(amount);
+        if (remainingBalance.compareTo(paymentLimits.getMinAccountBalance()) < 0) {
+            throw new AccountException("account.minimum.balance.required");
+        }
+
+        account.setBalance(remainingBalance);
         accountRepository.save(account);
     }
 
     @Transactional(readOnly = true)
     public Boolean isAccountExpired(Long accountId) {
         if (accountId == null) {
-            throw new BusinessException("account.invalid.parameters");
+            throw new AccountException("account.invalid.parameters");
         }
 
         AccountEntity account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new BusinessException("account.notFound"));
+                .orElseThrow(() -> new AccountException("account.notFound"));
 
         LocalDateTime expirationDate = account.getExpirationDate();
         if (expirationDate == null) {
-            return false; // Если дата истечения не установлена, считаем что счет не истек
+            return false;
         }
 
         return expirationDate.isBefore(LocalDateTime.now());
@@ -201,6 +187,44 @@ public class AccountService {
         if (!expiredAccounts.isEmpty()) {
             accountRepository.saveAll(expiredAccounts);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean canUseForPayment(Long accountId, BigDecimal amount) {
+        if (accountId == null || amount == null) {
+            return false;
+        }
+
+        AccountEntity account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new AccountException("account.notFound"));
+
+        if (account.getAccountStatus() != AccountStatus.ACTIVE) {
+            log.info("Account {} cannot be used for payment: not active", accountId);
+            return false;
+        }
+
+        if (account.getExpirationDate() == null) {
+            log.info("Account {} cannot be used for payment: no expiration date", accountId);
+            return false;
+        }
+
+        if (account.getExpirationDate().isBefore(LocalDateTime.now())) {
+            log.info("Account {} cannot be used for payment: expired", accountId);
+            return false;
+        }
+
+        if (account.getBalance() == null || account.getBalance().compareTo(amount) < 0) {
+            log.info("Account {} cannot be used for payment: insufficient balance", accountId);
+            return false;
+        }
+
+        BigDecimal remainingBalance = account.getBalance().subtract(amount);
+        if (remainingBalance.compareTo(paymentLimits.getMinAccountBalance()) < 0) {
+            log.info("Account {} cannot be used for payment: remaining balance would be below minimum", accountId);
+            return false;
+        }
+
+        return true;
     }
 
     private String generateAccountNumber() {

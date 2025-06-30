@@ -3,13 +3,25 @@ package org.example.paymentsystem3.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.paymentsystem3.exception.BusinessException;
+import org.example.paymentsystem3.exception.TransactionException;
+import org.example.paymentsystem3.exception.CustomerException;
+import org.example.paymentsystem3.exception.CardException;
+import org.example.paymentsystem3.exception.AccountException;
 import org.example.paymentsystem3.mapper.TransactionMapper;
+import org.example.paymentsystem3.model.dto.request.AccountToAccountTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.AccountToCardTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.CardToAccountTransferRequestDto;
+import org.example.paymentsystem3.model.dto.request.CardToCardTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.TransactionRequestDto;
 import org.example.paymentsystem3.model.dto.response.TransactionResponseDto;
+import org.example.paymentsystem3.model.entity.AccountEntity;
+import org.example.paymentsystem3.model.entity.CardEntity;
 import org.example.paymentsystem3.model.entity.CustomerEntity;
 import org.example.paymentsystem3.model.entity.TransactionEntity;
 import org.example.paymentsystem3.model.enums.SourceType;
 import org.example.paymentsystem3.model.enums.TransactionStatus;
+import org.example.paymentsystem3.repository.AccountRepository;
+import org.example.paymentsystem3.repository.CardRepository;
 import org.example.paymentsystem3.repository.CustomerRepository;
 import org.example.paymentsystem3.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
@@ -27,19 +39,43 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final CustomerRepository customerRepository;
+    private final CardRepository cardRepository;
+    private final AccountRepository accountRepository;
     private final TransactionMapper transactionMapper;
     private final CardService cardService;
     private final AccountService accountService;
 
+
+    public boolean hasPendingAccountTransactions(Long customerId) {
+        return transactionRepository.existsByCustomerIdAndSourceTypeAndStatus(
+                customerId, SourceType.ACCOUNT, TransactionStatus.PENDING);
+    }
+
+
+    public boolean hasPendingCardTransactions(Long customerId) {
+        return transactionRepository.existsByCustomerIdAndSourceTypeAndStatus(
+                customerId, SourceType.CARD, TransactionStatus.PENDING);
+    }
+
     @Transactional(readOnly = true)
     public TransactionResponseDto getTransactionById(Long id) {
         TransactionEntity transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("transaction.notFound"));
+                .orElseThrow(() -> new TransactionException("transaction.notFound"));
         return transactionMapper.toResponseDTO(transaction);
     }
 
     @Transactional(readOnly = true)
     public List<TransactionResponseDto> getAllTransactionsByCustomer(Long customerId) {
+
+        if (customerId == null) {
+            throw new CustomerException("customerId is null");
+        }
+
+
+        if (!customerRepository.existsById(customerId)) {
+            throw new CustomerException("customer.notFound");
+        }
+
         List<TransactionEntity> transactions = transactionRepository.findByCustomerId(customerId);
         return transactions.stream()
                 .map(transactionMapper::toResponseDTO)
@@ -54,62 +90,34 @@ public class TransactionService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional
-    public TransactionResponseDto createTransaction(TransactionRequestDto requestDTO) {
-        CustomerEntity customer = customerRepository.findById(requestDTO.getCustomerId())
-                .orElseThrow(() -> new BusinessException("user.notFound"));
-
-        // Validate source exists and has sufficient balance
-        if (requestDTO.getSourceType() == SourceType.CARD) {
-            if (!cardService.canUseForPayment(requestDTO.getSourceId(), requestDTO.getAmount())) {
-                throw new BusinessException("transaction.card.cannot.use");
-            }
-        } else if (requestDTO.getSourceType() == SourceType.ACCOUNT) {
-            try {
-                // This will throw an exception if the account doesn't have sufficient balance
-                accountService.deductBalance(requestDTO.getSourceId(), BigDecimal.ZERO);
-            } catch (BusinessException e) {
-                throw new BusinessException("transaction.account.cannot.use");
-            }
-        } else {
-            throw new BusinessException("transaction.invalid.source.type");
-        }
-
-        TransactionEntity transaction = TransactionEntity.builder()
-                .customer(customer)
-                .sourceType(requestDTO.getSourceType())
-                .sourceId(requestDTO.getSourceId())
-                .amount(requestDTO.getAmount())
-                .transactionStatus(TransactionStatus.PENDING)
-                .build();
-
-        TransactionEntity savedTransaction = transactionRepository.save(transaction);
-        log.info("Created new transaction with id: {} for customer: {}", 
-                savedTransaction.getId(), customer.getId());
-
-        return transactionMapper.toResponseDTO(savedTransaction);
-    }
 
     @Transactional
     public void processTransaction(Long id) {
         TransactionEntity transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("transaction.notFound"));
+                .orElseThrow(() -> new TransactionException("transaction.notFound"));
 
         if (transaction.getTransactionStatus() != TransactionStatus.PENDING) {
-            throw new BusinessException("transaction.not.pending");
+            throw new TransactionException("transaction.not.pending");
         }
 
         try {
+
             if (transaction.getSourceType() == SourceType.CARD) {
                 cardService.debitCard(transaction.getSourceId(), transaction.getAmount());
             } else if (transaction.getSourceType() == SourceType.ACCOUNT) {
                 accountService.deductBalance(transaction.getSourceId(), transaction.getAmount());
             }
 
+
+            if (transaction.getDestinationType() == SourceType.CARD) {
+                cardService.creditCard(transaction.getDestinationId(), transaction.getAmount());
+            } else if (transaction.getDestinationType() == SourceType.ACCOUNT) {
+                accountService.addBalance(transaction.getDestinationId(), transaction.getAmount());
+            }
+
             transaction.setTransactionStatus(TransactionStatus.SUCCESS);
             transaction.setProcessedAt(LocalDateTime.now());
 
-            
             CustomerEntity customer = transaction.getCustomer();
             if (customer != null) {
                 customer.setLastTransactionDate(LocalDateTime.now());
@@ -127,10 +135,20 @@ public class TransactionService {
 
     @Transactional
     public void processAllPendingTransactions() {
-        List<TransactionEntity> pendingTransactions = transactionRepository.findTodayPendingTransactions();
+        List<TransactionEntity> pendingTransactions = transactionRepository.findAllPendingTransactions();
         log.info("Found {} pending transactions to process", pendingTransactions.size());
 
         for (TransactionEntity transaction : pendingTransactions) {
+
+            if (transaction == null) {
+                log.warn("Null transaction found in pending transactions list, skipping");
+                continue;
+            }
+
+            if (transaction.getId() == null) {
+                log.warn("Transaction with null ID found, skipping");
+                continue;
+            }
             try {
                 processTransaction(transaction.getId());
             } catch (Exception e) {
@@ -159,5 +177,164 @@ public class TransactionService {
         return transactions.stream()
                 .map(transactionMapper::toResponseDTO)
                 .collect(Collectors.toList());
+    }
+
+
+    private TransactionResponseDto createTransferTransaction(
+            CustomerEntity customer,
+            SourceType sourceType,
+            Long sourceId,
+            SourceType destinationType,
+            Long destinationId,
+            BigDecimal amount) {
+
+        TransactionEntity transaction = TransactionEntity.builder()
+                .customer(customer)
+                .sourceType(sourceType)
+                .sourceId(sourceId)
+                .destinationType(destinationType)
+                .destinationId(destinationId)
+                .amount(amount)
+                .transactionStatus(TransactionStatus.PENDING)
+                .build();
+
+        TransactionEntity savedTransaction = transactionRepository.save(transaction);
+        log.info("Created new {}-to-{} transfer with id: {} for customer: {}",
+                sourceType.name().toLowerCase(),
+                destinationType.name().toLowerCase(),
+                savedTransaction.getId(),
+                customer.getId());
+
+        return transactionMapper.toResponseDTO(savedTransaction);
+    }
+    @Transactional
+    public TransactionResponseDto transferBetweenCards(CardToCardTransferRequestDto transferRequest) {
+
+        CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
+                .orElseThrow(() -> new CardException("card.source.notFound"));
+
+        CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
+                .orElseThrow(() -> new CardException("card.destination.notFound"));
+
+
+        if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
+            throw new TransactionException("customer.has.pending.account.transactions");
+        }
+
+
+        if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
+            throw new CardException("card.insufficient.balance");
+        }
+
+
+        CustomerEntity customer = sourceCard.getCustomer();
+        return createTransferTransaction(
+                customer,
+                SourceType.CARD,
+                sourceCard.getId(),
+                SourceType.CARD,
+                destinationCard.getId(),
+                transferRequest.getAmount()
+        );
+    }
+
+    @Transactional
+    public TransactionResponseDto transferFromCardToAccount(CardToAccountTransferRequestDto transferRequest) {
+
+        CardEntity sourceCard = cardRepository.findById(transferRequest.getSourceCardId())
+                .orElseThrow(() -> new CardException("card.source.notFound"));
+
+
+        AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
+                .orElseThrow(() -> new AccountException("account.destination.notFound"));
+
+
+        if (hasPendingAccountTransactions(sourceCard.getCustomer().getId())) {
+            throw new TransactionException("customer.has.pending.account.transactions");
+        }
+
+
+        if (!cardService.canUseForPayment(sourceCard.getId(), transferRequest.getAmount())) {
+            throw new CardException("card.insufficient.balance");
+        }
+
+
+        CustomerEntity customer = sourceCard.getCustomer();
+        return createTransferTransaction(
+                customer,
+                SourceType.CARD,
+                sourceCard.getId(),
+                SourceType.ACCOUNT,
+                destinationAccount.getId(),
+                transferRequest.getAmount()
+        );
+    }
+
+    @Transactional
+    public TransactionResponseDto transferFromAccountToCard(AccountToCardTransferRequestDto transferRequest) {
+
+        AccountEntity sourceAccount = accountRepository.findById(transferRequest.getSourceAccountId())
+                .orElseThrow(() -> new AccountException("account.source.notFound"));
+
+
+        CardEntity destinationCard = cardRepository.findById(transferRequest.getDestinationCardId())
+                .orElseThrow(() -> new CardException("card.destination.notFound"));
+
+
+        if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
+            throw new TransactionException("customer.has.pending.card.transactions");
+        }
+
+
+        try {
+            accountService.deductBalance(sourceAccount.getId(), transferRequest.getAmount());
+        } catch (BusinessException e) {
+            throw new AccountException("account.insufficient.balance");
+        }
+
+
+        CustomerEntity customer = sourceAccount.getCustomer();
+        return createTransferTransaction(
+                customer,
+                SourceType.ACCOUNT,
+                sourceAccount.getId(),
+                SourceType.CARD,
+                destinationCard.getId(),
+                transferRequest.getAmount()
+        );
+    }
+
+    @Transactional
+    public TransactionResponseDto transferBetweenAccounts(AccountToAccountTransferRequestDto transferRequest) {
+
+        AccountEntity sourceAccount = accountRepository.findById(transferRequest.getSourceAccountId())
+                .orElseThrow(() -> new AccountException("account.source.notFound"));
+
+
+        AccountEntity destinationAccount = accountRepository.findById(transferRequest.getDestinationAccountId())
+                .orElseThrow(() -> new AccountException("account.destination.notFound"));
+
+
+        if (hasPendingCardTransactions(sourceAccount.getCustomer().getId())) {
+            throw new TransactionException("customer.has.pending.card.transactions");
+        }
+
+
+        try {
+            accountService.deductBalance(sourceAccount.getId(), transferRequest.getAmount());
+        } catch (BusinessException e) {
+            throw new AccountException("account.insufficient.balance");
+        }
+
+
+        CustomerEntity customer = sourceAccount.getCustomer();
+        return createTransferTransaction(
+                customer,
+                SourceType.ACCOUNT,
+                sourceAccount.getId(),
+                SourceType.ACCOUNT,
+                destinationAccount.getId(),
+                transferRequest.getAmount()
+        );
     }
 }

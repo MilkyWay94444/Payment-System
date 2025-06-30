@@ -1,6 +1,7 @@
 package org.example.paymentsystem3.service;
 
 import lombok.RequiredArgsConstructor;
+import org.example.paymentsystem3.exception.UserException;
 import org.example.paymentsystem3.model.entity.UserEntity;
 import org.example.paymentsystem3.model.enums.UserRole;
 import org.example.paymentsystem3.model.enums.UserStatus;
@@ -24,13 +25,13 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserEntity findById(Long id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+                .orElseThrow(() -> new UserException("user.notFound"));
     }
 
     @Transactional(readOnly = true)
     public UserEntity findByUsername(String username) {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found with username: " + username));
+                .orElseThrow(() -> new UserException("user.notFound"));
     }
 
     @Transactional(readOnly = true)
@@ -51,11 +52,11 @@ public class UserService {
     @Transactional
     public UserEntity create(String username, String password, UserRole role, String userIdentifier) {
         if (userRepository.existsByUsername(username)) {
-            throw new RuntimeException("Username already exists: " + username);
+            throw new UserException("user.username.exists");
         }
-        
+
         if (userIdentifier != null && userRepository.existsByUserIdentifier(userIdentifier)) {
-            throw new RuntimeException("User identifier already exists: " + userIdentifier);
+            throw new UserException("user.identifier.exists");
         }
 
         UserEntity user = UserEntity.builder()
@@ -73,9 +74,9 @@ public class UserService {
     @Transactional
     public UserEntity update(Long id, String username, String password, UserRole role, UserStatus status) {
         UserEntity user = findById(id);
-        
+
         if (!user.getUsername().equals(username) && userRepository.existsByUsername(username)) {
-            throw new RuntimeException("Username already exists: " + username);
+            throw new UserException("user.username.exists");
         }
 
         user.setUsername(username);
