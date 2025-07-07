@@ -8,7 +8,6 @@ import org.example.paymentsystem3.model.dto.request.AccountToAccountTransferRequ
 import org.example.paymentsystem3.model.dto.request.AccountToCardTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.CardToAccountTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.CardToCardTransferRequestDto;
-import org.example.paymentsystem3.model.dto.request.TransactionRequestDto;
 import org.example.paymentsystem3.model.dto.response.TransactionResponseDto;
 import org.example.paymentsystem3.model.enums.TransactionStatus;
 import org.example.paymentsystem3.service.TransactionService;
