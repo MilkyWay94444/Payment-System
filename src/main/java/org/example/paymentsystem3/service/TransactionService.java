@@ -12,7 +12,6 @@ import org.example.paymentsystem3.model.dto.request.AccountToAccountTransferRequ
 import org.example.paymentsystem3.model.dto.request.AccountToCardTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.CardToAccountTransferRequestDto;
 import org.example.paymentsystem3.model.dto.request.CardToCardTransferRequestDto;
-import org.example.paymentsystem3.model.dto.request.TransactionRequestDto;
 import org.example.paymentsystem3.model.dto.response.TransactionResponseDto;
 import org.example.paymentsystem3.model.entity.AccountEntity;
 import org.example.paymentsystem3.model.entity.CardEntity;
@@ -286,12 +285,9 @@ public class TransactionService {
         }
 
 
-        try {
-            accountService.deductBalance(sourceAccount.getId(), transferRequest.getAmount());
-        } catch (BusinessException e) {
+        if (sourceAccount.getBalance().compareTo(transferRequest.getAmount()) < 0) {
             throw new AccountException("account.insufficient.balance");
         }
-
 
         CustomerEntity customer = sourceAccount.getCustomer();
         return createTransferTransaction(
@@ -320,12 +316,9 @@ public class TransactionService {
         }
 
 
-        try {
-            accountService.deductBalance(sourceAccount.getId(), transferRequest.getAmount());
-        } catch (BusinessException e) {
+        if (sourceAccount.getBalance().compareTo(transferRequest.getAmount()) < 0) {
             throw new AccountException("account.insufficient.balance");
         }
-
 
         CustomerEntity customer = sourceAccount.getCustomer();
         return createTransferTransaction(
