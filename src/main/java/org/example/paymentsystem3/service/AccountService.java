@@ -160,7 +160,7 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public Boolean isAccountExpired(Long accountId) {
+    public boolean isAccountExpired(Long accountId) {
         if (accountId == null) {
             throw new AccountException("account.invalid.parameters");
         }
@@ -190,7 +190,7 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public Boolean canUseForPayment(Long accountId, BigDecimal amount) {
+    public boolean canUseForPayment(Long accountId, BigDecimal amount) {
         if (accountId == null || amount == null) {
             return false;
         }
