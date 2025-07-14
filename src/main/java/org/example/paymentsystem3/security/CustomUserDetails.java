@@ -1,7 +1,6 @@
 package org.example.paymentsystem3.security;
 
 import lombok.AllArgsConstructor;
-import lombok.Getter;
 import org.example.paymentsystem3.model.entity.UserEntity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
